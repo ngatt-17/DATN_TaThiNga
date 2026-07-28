@@ -1,0 +1,32 @@
+{
+  "linear_euclid": {
+    "iters": 31,
+    "acc": 0.97,
+    "final_phi": 0.0
+  },
+  "linear_mahal": {
+    "iters": 11,
+    "acc": 0.94,
+    "final_phi": 0.0
+  },
+  "softmax_log_euclid": {
+    "iters": 22,
+    "acc": 0.97,
+    "final_phi": 0.0
+  },
+  "softmax_log_mahal": {
+    "iters": 6,
+    "acc": 0.93,
+    "final_phi": 0.0
+  },
+  "softmax_exp_euclid": {
+    "iters": 24,
+    "acc": 0.98,
+    "final_phi": 0.0
+  },
+  "softmax_exp_mahal": {
+    "iters": 9,
+    "acc": 0.95,
+    "final_phi": 0.0
+  }
+}

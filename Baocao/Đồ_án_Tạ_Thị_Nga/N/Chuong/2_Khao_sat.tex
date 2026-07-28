@@ -1,0 +1,1073 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\par Chương này trình bày ba thuật toán chiếu siêu phẳng có quán tính với độ
+phân kỳ Bregman để giải bài toán NSFP-MOS và phân tích sự hội tụ của chúng.
+Xuất phát từ phương pháp chiếu siêu phẳng có quán tính iHPM
+của~\cite{thang2025hyperplane}, phép chiếu metric ở không gian đầu vào được thay
+thế bằng phép chiếu Bregman ứng với hàm sinh thỏa mãn Giả
+thiết~\ref{ass:g}, từ đó thu được các thuật toán tổng quát hơn bao hàm trường
+hợp Euclid như một trường hợp riêng.
+% ================================================================
+\section{Hàm mục tiêu và siêu phẳng phân tách}
+\label{sec:merit_hyp}
+% ================================================================
+Ý tưởng cốt lõi của phương pháp chiếu siêu phẳng là đưa bài toán NSFP-MOS về
+bài toán tối ưu thông qua một hàm mục tiêu đo mức độ vi phạm ràng buộc đầu ra, từ đó
+xây dựng siêu phẳng chứa tập nghiệm và thực hiện chiếu lên đó.
+\subsection{Hàm mục tiêu}
+\begin{definition}[Hàm mục tiêu]\label{def:merit}
+Hàm mục tiêu của bài toán NSFP-MOS~\eqref{eq:nsfpmos} là:
+\begin{equation}\label{eq:merit}
+  \Phi(u):=\frac{1}{2}\sum_{j=1}^{m}\|T_{j}u-P_{D_{j}}(T_{j}u)\|^{2}
+           =\frac{1}{2}\sum_{j=1}^{m}d(T_{j}u,D_{j})^{2},
+\end{equation}
+trong đó $P_{D_{j}}$ là phép chiếu metric lên $D_{j}$ trong không gian $V_{j}$.
+\end{definition}
+
+\begin{menhde}%[Tính lồi, gradient và nghiệm bằng không của $\Phi$]
+\label{prop:merit}
+Dưới Giả thiết~\ref{ass:data}, hàm $\Phi$ là lồi và khả vi liên tục với
+gradient
+\begin{equation}\label{eq:gradmerit}
+  \nabla\Phi(u)
+  =\sum_{j=1}^{m}\bigl(\nabla T_{j}(u)\bigr)^{*}(I-P_{D_{j}})(T_{j}u).
+\end{equation}
+Ngoài ra $\Phi\geq 0$, và với $u\in C$: $u\in\mathcal{S}
+\Leftrightarrow\Phi(u)=0$. Hàm $\Phi$ là nửa liên tục dưới yếu theo dãy.
+\end{menhde}
+
+\begin{proof}
+Đặt $\Phi = \sum_{j=1}^{m} h_j \circ T_j$ với $h_j(y) := \dfrac{1}{2} d(y, D_j)^2$.\\
+Vì $D_j$ là tập lồi đóng, $h_j$ là hàm lồi, khả vi Fréchet và $\nabla h_j(y) = (I - P_{D_j})(y)$.
+Theo Bổ đề~\ref{lem:projection_residual}, $\nabla h_j(y) \in K_j = K_j^*$, kéo theo $h_j$ là hàm $K_j$-không giảm.
+Kết hợp giả thiết $T_j$ là ánh xạ $K_j$-lồi, với mọi $\lambda \in [0, 1]$ và $u, u' \in U$:
+\[
+    h_j\bigl(T_j(\lambda u + (1-\lambda)u')\bigr) \leq h_j\bigl(\lambda T_j u + (1-\lambda)T_j u'\bigr) \leq \lambda h_j(T_j u) + (1-\lambda)h_j(T_j u').
+\]
+$\Rightarrow h_j \circ T_j$ lồi $\Rightarrow \Phi$ lồi. Áp dụng quy tắc đạo hàm của hàm hợp, ta có:
+\begin{equation}
+    \nabla\Phi(u) = \sum_{j=1}^{m} \bigl(\nabla T_j(u)\bigr)^* \nabla h_j(T_j u) = \sum_{j=1}^{m} \bigl(\nabla T_j(u)\bigr)^* (I - P_{D_j})(T_j u).
+\end{equation}
+Từ định nghĩa, ta có: $\Phi(u) \geq 0$. Xét $u \in C$:
+\[
+    \Phi(u) = 0 \iff d(T_j u, D_j) = 0 \ (\forall j) \iff T_j u \in D_j \ (\forall j) \iff u \in \mathcal{S}.
+\]
+Vì $T_j$ liên tục và $h_j$ liên tục $\Rightarrow \Phi$ liên tục.
+Hàm $\Phi$ lồi và liên tục (mạnh) $\Rightarrow \Phi$ là hàm nửa liên tục dưới yếu theo dãy.
+\end{proof}
+
+\begin{corollary}[Bất đẳng thức dưới gradient]\label{cor:subgrad}
+Với mọi $w\in U$ và $u^{*}\in\mathcal{S}$,
+\[
+  \langle\nabla\Phi(w),\,w-u^{*}\rangle\geq\Phi(w).
+\]
+\end{corollary}
+
+\begin{proof}
+Tính lồi và khả vi của $\Phi$ cho $\Phi(u^{*})\geq
+\Phi(w)+\langle\nabla\Phi(w),u^{*}-w\rangle$. Vì $u^{*}\in\mathcal{S}$ nên
+$\Phi(u^{*})=0$, biến đổi tương đương cho bất đẳng thức cần chứng minh.
+\end{proof}
+
+\begin{nhanxet}\label{rem:obstruction}
+Việc dùng khoảng cách Euclid trong~\eqref{eq:merit} là bắt buộc về mặt cấu
+trúc. Nếu thay $d(T_{j}u,D_{j})^{2}$ bằng độ phân kỳ Bregman thực sự ở không
+gian ảnh, hàm $\Phi$ sẽ mất tính lồi (nó trở thành hiệu của hai hàm lồi), kéo
+theo mất bao hàm thức $\mathcal{S}\subseteq H_{k}$ vốn là nền tảng của toàn
+phương pháp. Do đó, độ phân kỳ Bregman trong đồ án này chỉ đặt ở không gian đầu vào
+$U$ (bước chiếu), trong khi không gian ảnh $V_{j}$ vẫn dùng khoảng cách Euclid.
+\end{nhanxet}
+%\begin{nhanxet}%[Vì sao giữ khoảng cách Euclid ở không gian ảnh]
+%\label{rem:euclid_forced}
+%Mặc dù đồ án thay thế hình học Euclid ở không gian miền $U$ bằng hình học Bregman, hàm~\eqref{eq:merit2} vẫn dùng khoảng cách Euclid $d(T_{j}u,D_{j})$ ở không gian ảnh $V_{j}$. Lý do có tính cấu trúc: nếu thay bằng độ phân kỳ Bregman $\min_{q\in D_{j}}D_{f}(T_{j}u,q)$ (hàm khoảng cách Bregman xuôi đến tập), kết quả là hiệu của hai hàm lồi -- nói chung không lồi. Khi đó $\Phi$ mất tính lồi, và bao hàm thức $\mathcal{S}\subseteq H_{k}$ không còn đúng nữa, phá vỡ toàn bộ cơ chế phân tách siêu phẳng.
+%\end{nhanxet}
+
+\subsection{Siêu phẳng phân tách}
+\begin{definition}[Siêu phẳng phân tách~(xem~\cite{thang2025hyperplane})]
+\label{def:separating_hyperplane}
+Với mỗi điểm $w \in U$ thỏa mãn $\Phi(w) > 0$, ta định nghĩa
+siêu phẳng phân tách tại $w$ là:
+\begin{equation}\label{eq:Hk2}
+    H := \{u \in U : \Phi(w) + \langle \nabla\Phi(w), u - w \rangle \leq 0\}.
+\end{equation}
+\end{definition}
+\noindent Khi đó $w \notin H$ vì 
+$\Phi(w) + \langle \nabla\Phi(w), w - w \rangle = \Phi(w) > 0$.\\
+Đặt $ a := \nabla\Phi(w), b := \langle a, w \rangle - \Phi(w)$, ta có thể viết lại~\eqref{eq:Hk2} thành:
+\begin{equation}
+    H = \{u \in U : \langle a, u \rangle \leq b\}.
+\end{equation}
+Tập $H$ là nửa không gian đóng với biên là siêu phẳng 
+$\partial H = \{u \in U : \langle a, u \rangle = b\}$, 
+đây là lý do $H$ được gọi là siêu phẳng phân tách.
+
+
+\begin{bode}[Bao hàm thức của tập nghiệm]\label{lem:sep2}
+Với~\eqref{eq:Hk2}, ta có $\mathcal{S}\subseteq H$.
+\end{bode}
+
+\begin{proof}
+Với mọi $u^{*}\in\mathcal{S}$, áp dụng Hệ quả~\ref{cor:subgrad}:
+\[
+  \langle a,u^{*}\rangle
+  =\langle a,w\rangle-\langle a,w-u^{*}\rangle
+  \leq \langle a,w\rangle-\Phi(w)=b.
+\]
+Vậy $u^{*}\in H$, và do $u^{*}$ tùy ý, $\mathcal{S}\subseteq H$.
+\end{proof}
+
+Bổ đề~\ref{lem:sep2} cho thấy siêu phẳng $\partial H = \{u : \langle a, u\rangle = b\}$
+phân tách điểm $w$ khỏi tập nghiệm $\mathcal{S}$ theo nghĩa $w \notin H$ trong khi
+$\mathcal{S} \subseteq H$. Đây chính là cơ sở hình học để xây dựng các bước chiếu
+trong các thuật toán dưới đây.
+
+% ================================================================
+\section{Thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman}
+\label{sec:biHPM}
+% ================================================================
+
+\subsection{Xây dựng thuật toán}
+
+%Thuật toán~\ref{alg:biHPM} kết hợp ba thành phần:
+%\begin{enumerate}[label=\textup{(\roman*)}]
+%  \item \textbf{Bước quán tính:} Từ hai bước lặp liên tiếp
+  %      $u^{k-1}$ và $u^{k}$, tạo điểm ngoại suy   $w^{k}=u^{k}+\beta_{k}(u^{k}-u^{k-1})$ để tăng tốc hội tụ.
+  %\item \textbf{Bước chiếu lên siêu phẳng:} Chiếu ngược Bregman $w^{k}$ lên nửa  không gian $H_{k}$ (theo Bổ đề~\ref{lem:halfspace}), đưa  $w^{k}$ về phía tập nghiệm.
+  %\item \textbf{Chiếu Bregman lên $C$:} Chiếu kết quả bước trên lên tập miền $C$, đảm bảo tính chấp nhận được.
+%\end{enumerate}
+
+\begin{algorithm}[H]
+\label{alg:biHPM}
+\SetAlgoLined
+\LinesNumbered
+\DontPrintSemicolon
+\caption{Thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman}
+ 
+\textbf{Bước 0 (Bước khởi tạo):}
+Chọn $\theta \in [0, 1), \varepsilon > 0$ và dãy không âm $\{\varepsilon_k\}$ thỏa mãn:
+   $ \sum_{k=1}^{\infty} \varepsilon_k < \infty.$
+Chọn điểm $u^0, u^1 \in C$. Đặt $k := 1$.
+ 
+\textbf{Bước 1 (Bước quán tính):}\label{buoc1_bihpm}
+Chọn $\beta_k \in [0, \bar{\beta}_k]$ với:
+\begin{equation}\label{eq:beta_bound}
+    \bar{\beta}_k =
+    \begin{cases}
+        \min\!\left\{ \theta,\ \dfrac{\varepsilon_k}{\|u^k - u^{k-1}\|} \right\}
+        & \text{nếu } u^k \neq u^{k-1}, \\[6pt]
+        \theta
+        & \text{nếu } u^k = u^{k-1}.
+    \end{cases}
+\end{equation}
+Tính:
+\begin{equation}\label{eq:inertial_bihpm}
+    w^k = u^k + \beta_k (u^k - u^{k-1}).
+\end{equation}
+ 
+\textbf{Bước 2 (Bước chiếu):}
+ 
+Nếu $\nabla \Phi(w^k) = 0$: đặt $u^{k+1} = \overleftarrow{\Pi}^g_C(w^k)$.
+ 
+Ngược lại, tính $a_k = \nabla \Phi(w^k)$, $b_k = \langle a_k, w^k \rangle - \Phi(w^k)$, xây dựng: %nửa không gian:
+\begin{equation}\label{eq:halfspace_bihpm}
+    H_k = \{ u \in U : \langle a_k, u \rangle \leq b_k \},
+\end{equation}
+rồi tính:
+\begin{equation}\label{eq:biHPM_step}
+    \tilde{u}^k = \overleftarrow{\Pi}^g_{H_k}(w^k)
+    = \nabla g^*\!\bigl(\nabla g(w^k) - \lambda_k a_k\bigr), \qquad
+    u^{k+1} = \overleftarrow{\Pi}^g_C(\tilde{u}^k),
+\end{equation}
+trong đó $\lambda_k > 0$ là nghiệm của phương trình:
+\begin{equation}
+    \varphi(\lambda) = \langle a_k, \nabla g^*(\nabla g(w^k) - \lambda a_k) \rangle - b_k = 0.
+\end{equation}
+
+\textbf{Tiêu chuẩn dừng}: Nếu $\Phi(u^{k+1}) < \varepsilon$, dừng thuật toán.
+Nếu không, đặt $k := k + 1$ và trở lại \textbf{Bước \ref{buoc1_bihpm}}.
+ 
+\end{algorithm}
+\begin{nhanxet}\label{rem:biHPM_props}
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item Điều kiện~\eqref{eq:beta_bound} đảm bảo
+        $\beta_{k}\|u^{k}-u^{k-1}\|\leq\varepsilon_{k}$ nên
+        $\sum_{k}\beta_{k}\|u^{k}-u^{k-1}\|<\infty$ và
+        $\|w^{k}-u^{k}\|\leq\varepsilon_{k}\to 0$.
+  \item Bước~2: $\overleftarrow{\Pi}^{g}_{H_{k}}(w^{k})$
+        không cần vòng lặp chiếu trong; $\lambda_{k}$ tìm bằng phương trình
+        vô hướng $\varphi(\lambda)=0$ (ví dụ bằng phương pháp Brent~\cite{Brent1973}).
+  \item Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$: $\tilde{u}^{k}=w^{k}-\lambda_{k}a_{k}$
+        với $\lambda_{k}=\Phi(w^{k})/\|a_{k}\|^{2}$, và
+        $u^{k+1}=P_{C}(\tilde{u}^{k})$, tức là thuật toán iHPM của
+        \cite{thang2025hyperplane}.
+  \item Khi $\beta_{k}=0$ với mọi $k$: $w^{k}=u^{k}$, thu về biến thể không quán tính. 
+  %Biến thể này là hệ quả của B-iHPM và hội tụ yếu dưới cùng điều kiện.
+\end{enumerate}
+\end{nhanxet}
+
+ 
+\subsection{Phân tích sự hội tụ của thuật toán}
+
+\begin{bode}[Ước lượng khoảng cách Bregman]\label{lem:keyest2}
+Cho $\{u^{k}\}$ được sinh bởi Thuật toán~\ref{alg:biHPM} và $u^{*}\in\mathcal{S}$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item Nếu $\nabla\Phi(w^{k})=0$ thì $\Phi(w^{k})=0$ và
+        \begin{equation}\label{eq:est_deg}
+          D_{g}(u^{*},u^{k+1})\leq D_{g}(u^{*},w^{k})-D_{g}(u^{k+1},w^{k}).
+        \end{equation}
+  \item Nếu $\nabla\Phi(w^{k})\neq 0$ thì
+        \begin{equation}\label{eq:est_main}
+          D_{g}(u^{*},u^{k+1})\leq D_{g}(u^{*},w^{k})
+          -\frac{\sigma}{2}\,\frac{\Phi(w^{k})^{2}}{\|\nabla\Phi(w^{k})\|^{2}}
+          -D_{g}(u^{k+1},\tilde{u}^{k}).
+        \end{equation}
+\end{enumerate}
+\end{bode}
+
+\begin{proof}
+\textbf{(i).} Nếu $\nabla\Phi(w^{k})=0$ thì $w^{k}$ là điểm cực tiểu toàn
+cục của hàm lồi $\Phi$; vì $\Phi\geq 0$ và $\Phi$ đạt giá trị $0$ trên
+$\mathcal{S}\neq\emptyset$, suy ra $\Phi(w^{k})=0$. Khi đó $u^{k+1}=
+\overleftarrow{\Pi}^{g}_{C}(w^{k})$ với $u^{*}\in C$, áp dụng bất đẳng thức
+Pytago Bregman~\eqref{eq:pyth} (Bổ đề~\ref{lem:pyth}) cho bộ
+$(u^{*},u^{k+1},w^{k})$:
+\begin{equation}
+  D_{g}(u^{*},u^{k+1})+D_{g}(u^{k+1},w^{k})\leq D_{g}(u^{*},w^{k}),
+\end{equation}
+suy ra~\eqref{eq:est_deg}.
+
+\textbf{(ii).} Đặt $a=a_{k}=\nabla\Phi(w^{k})$ và $b=b_{k}$. Theo
+Bổ đề~\ref{lem:halfspace}\,(ii), $\langle a,\tilde{u}^{k}\rangle=b$ và
+$\nabla g(\tilde{u}^{k})-\nabla g(w^{k})=-\lambda_{k}a$ với $\lambda_{k}>0$.\\
+Áp dụng đồng nhất thức ba điểm~\eqref{eq:3pt} cho bộ
+$(u^{*},\tilde{u}^{k},w^{k})$:
+\begin{align}
+  D_{g}(u^{*},w^{k})
+  &= D_{g}(u^{*},\tilde{u}^{k})+D_{g}(\tilde{u}^{k},w^{k})
+   +\langle\nabla g(\tilde{u}^{k})-\nabla g(w^{k}),\,u^{*}-\tilde{u}^{k}\rangle\\
+  &= D_{g}(u^{*},\tilde{u}^{k})+D_{g}(\tilde{u}^{k},w^{k})
+   -\lambda_{k}\langle a,\,u^{*}-\tilde{u}^{k}\rangle.
+\end{align}
+Vì $u^{*}\in\mathcal{S}\subseteq H_{k}$ (Bổ đề~\ref{lem:sep2}) nên
+$\langle a,u^{*}\rangle\leq b=\langle a,\tilde{u}^{k}\rangle$, do đó
+$\langle a,u^{*}-\tilde{u}^{k}\rangle\leq 0$ và số hạng
+$-\lambda_{k}\langle a,u^{*}-\tilde{u}^{k}\rangle\geq 0$. Suy ra
+\begin{equation}\label{eq:gain_step}
+  D_{g}(u^{*},\tilde{u}^{k})\leq D_{g}(u^{*},w^{k})-D_{g}(\tilde{u}^{k},w^{k}).
+\end{equation}
+Từ tính lồi mạnh~\eqref{eq:sandwich}:
+\begin{equation}
+  D_{g}(\tilde{u}^{k},w^{k})\geq\dfrac{\sigma}{2}\|\tilde{u}^{k}-w^{k}\|^{2}.
+\end{equation}
+Mặt khác, vì $\langle a,w^{k}\rangle-b=\Phi(w^{k})$ và $\langle a,\tilde{u}^{k}\rangle=b$:
+\begin{equation}
+  \Phi(w^{k})=\langle a,w^{k}-\tilde{u}^{k}\rangle
+  \leq\|a\|\cdot\|\tilde{u}^{k}-w^{k}\|,
+\end{equation}
+nên $\|\tilde{u}^{k}-w^{k}\|\geq\Phi(w^{k})/\|a\|$, do đó:
+\begin{equation}\label{eq:lower_gain}
+  D_{g}(\tilde{u}^{k},w^{k})\geq\dfrac{\sigma}{2}\,
+  \frac{\Phi(w^{k})^{2}}{\|a\|^{2}}.
+\end{equation}
+Thay~\eqref{eq:lower_gain} vào~\eqref{eq:gain_step}, ta có:
+\begin{equation}\label{eq:gain2_step}
+  D_{g}(u^{*},\tilde{u}^{k})\leq D_{g}(u^{*},w^{k})
+  -\frac{\sigma}{2}\,\dfrac{\Phi(w^{k})^{2}}{\|a\|^{2}}.
+\end{equation}
+Cuối cùng, $u^{k+1}=\overleftarrow{\Pi}^{g}_{C}(\tilde{u}^{k})$ với
+$u^{*}\in C$, áp dụng bất đẳng thức Pytago Bregman cho bộ
+$(u^{*},u^{k+1},\tilde{u}^{k})$:
+\[
+  D_{g}(u^{*},u^{k+1})+D_{g}(u^{k+1},\tilde{u}^{k})\leq D_{g}(u^{*},\tilde{u}^{k}).
+\]
+Kết hợp với~\eqref{eq:gain2_step} và $a=\nabla\Phi(w^{k})$ ta được~\eqref{eq:est_main}.
+\end{proof}
+
+\begin{nhanxet}
+Ước lượng~\eqref{eq:est_main} là phiên bản Bregman chính xác của
+\cite[Bổ đề~4.2(ii)]{thang2025hyperplane}: hằng số $\sigma$ ($g$ lồi mạnh) xuất hiện
+trong số hạng giảm $(\sigma/2)\Phi(w^{k})^{2}/\|\nabla\Phi(w^{k})\|^{2}$,
+đây là mức giảm kiểu Polyak. Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$ ($\sigma=1$)
+ta lấy lại ước lượng Euclid.
+\end{nhanxet}
+
+%\subsection{Hội tụ yếu}
+
+\begin{dinhly}[Hội tụ yếu]\label{thm:weak}
+Dưới Giả thiết~\ref{ass:g} và~\ref{ass:data} (với $\varepsilon=0$ trong điều
+kiện dừng), dãy $\{u^{k}\}$ sinh bởi Thuật toán~\ref{alg:biHPM} hội tụ yếu
+đến một điểm của $\mathcal{S}$.
+\end{dinhly}
+
+\begin{proof}
+Cố định $u^{*}\in\mathcal{S}$ và đặt $a_{k}:=D_{g}(u^{*},u^{k})$.
+
+\medskip
+\noindent\textbf{Bước 1: Giới hạn của dãy $\{a_{k}\}$ và tính bị chặn.}\\
+Áp dụng đồng nhất thức ba điểm~\eqref{eq:3pt} cho bộ $(u^{*},u^{k},w^{k})$
+và rút ra:
+\begin{equation}
+  D_{g}(u^{*},w^{k}) = D_{g}(u^{*},u^{k}) + D_{g}(u^{k},w^{k})
+  + \langle\nabla g(w^{k})-\nabla g(u^{k}),\,u^{*}-u^{k}\rangle.
+\end{equation}
+Từ bất đẳng thức phải trong~\eqref{eq:sandwich} và tính Lipschitz của $\nabla g$:
+\begin{equation}
+  D_{g}(u^{k},w^{k})\leq\dfrac{L}{2}\|u^{k}-w^{k}\|^{2}\leq\dfrac{L}{2}\varepsilon_{k}^{2},
+\end{equation}
+\begin{equation}
+  \bigl|\langle\nabla g(w^{k})-\nabla g(u^{k}),\,u^{*}-u^{k}\rangle\bigr|
+  \leq L\|w^{k}-u^{k}\|\cdot\|u^{k}-u^{*}\|
+  \leq L\varepsilon_{k}\|u^{k}-u^{*}\|.
+\end{equation}
+Từ bất đẳng thức trái~\eqref{eq:sandwich}: 
+$\tfrac{\sigma}{2}\|u^k - u^*\|^2 \leq D_g(u^*, u^k) = a_k$,
+suy ra $\|u^k - u^*\| \leq \sqrt{2a_k/\sigma}$, do đó:
+\begin{equation}\label{eq:pert2}
+  D_{g}(u^{*},w^{k})\leq a_{k}+c_{k}\sqrt{a_{k}}+\frac{L}{2}\varepsilon_{k}^{2},
+  \qquad c_{k}:=L\sqrt{2/\sigma}\,\varepsilon_{k}.
+\end{equation}
+Bỏ các số hạng âm trong Bổ đề~\ref{lem:keyest2}:
+$D_{g}(u^{*},u^{k+1})\leq D_{g}(u^{*},w^{k})$, kết hợp với~\eqref{eq:pert2}:
+\begin{equation}
+  a_{k+1}\leq a_{k}+c_{k}\sqrt{a_{k}}+e_{k}^{2},\quad
+  e_{k}:=\sqrt{L/2}\,\varepsilon_{k}.
+\end{equation}
+Do $\sum_{k}c_{k}<\infty$ và $\sum_{k}e_{k}<\infty$, áp dụng Bổ đề~\ref{lem:boot}: $\sup_{k}a_{k}<\infty$ và $\lim_{k}a_{k}=
+\lim_{k}D_{g}(u^{*},u^{k})$ tồn tại với mọi $u^{*}\in\mathcal{S}$. Từ bất
+đẳng thức trái~\eqref{eq:sandwich}, dãy $\{u^{k}\}$ bị chặn, và cả
+$\{w^{k}\}$ cũng bị chặn.
+
+\medskip
+\noindent\textbf{Bước 2: Tổng tích lũy và $\Phi(w^{k})\to 0$.}
+
+Đặt $G_k$ là số hạng giảm trong Bổ đề~\ref{lem:keyest2}:
+\[
+G_k := 
+\begin{cases}
+\dfrac{\sigma}{2}\dfrac{\Phi(w^k)^2}{\|\nabla\Phi(w^k)\|^2} 
++ D_g(u^{k+1}, \tilde{u}^k) & \text{nếu } \nabla\Phi(w^k)\neq 0,\\[6pt]
+D_g(u^{k+1}, w^k) & \text{nếu } \nabla\Phi(w^k) = 0.
+\end{cases}
+\]
+Từ Bổ đề~\ref{lem:keyest2} và~\eqref{eq:pert2}:
+\begin{equation}
+  G_{k}\leq D_{g}(u^{*},w^{k})-D_{g}(u^{*},u^{k+1})
+  \leq(a_{k}-a_{k+1})+c_{k}\sqrt{a_{k}}+e_{k}^{2}.
+\end{equation}
+Vì $\{a_{k}\}$ hội tụ và $\sum_{k}(c_{k}\sqrt{a_{k}}+e_{k}^{2})
+<\infty$ (do $\sup_{k}a_{k}<\infty$), ta có $\sum_{k}G_{k}<\infty$, suy ra
+$G_{k}\to 0$. Với $\nabla\Phi(w^{k})\neq 0$:
+$G_{k}\geq\dfrac{\sigma}{2}\Phi(w^{k})^{2}/\|\nabla\Phi(w^{k})\|^{2}$. Vì
+$\{w^{k}\}$ bị chặn, $\|\nabla\Phi(w^{k})\|$ bị chặn
+(theo~\eqref{eq:gradmerit} và Giả thiết~\ref{ass:data}(c)), nên
+$\Phi(w^{k})\to 0$ theo dãy con $\{k:\nabla\Phi(w^{k})\neq 0\}$. Còn với
+$\nabla\Phi(w^{k})=0$, Bổ đề~\ref{lem:keyest2}\,(i) cho $\Phi(w^{k})=0$.
+Vậy $\Phi(w^{k})\to 0$.
+
+\medskip
+\noindent\textbf{Bước 3: Các điểm tụ yếu thuộc $\mathcal{S}$.}
+
+Vì $\|w^{k}-u^{k}\|\leq\varepsilon_{k}\to 0$, hai dãy $\{u^{k}\}$ và
+$\{w^{k}\}$ có cùng tập điểm tụ yếu. Cho $\bar{u}\in\omega_{w}(u^{k})$,
+tức $u^{k_{l}}\rightharpoonup\bar{u}$; thì $w^{k_{l}}\rightharpoonup\bar{u}$.
+Vì $\{u^{k}\}_{k\geq 1}\subseteq C$ và $C$ là tập lồi đóng (đặc biệt đóng
+yếu), ta có $\bar{u}\in C$. Tính nửa liên tục dưới yếu của $\Phi$
+(Mệnh đề~\ref{prop:merit}) và $\Phi(w^{k_{l}})\to 0$ cho:
+\begin{equation}
+  0\leq\Phi(\bar{u})\leq\liminf_{l\to\infty}\Phi(w^{k_{l}})=0,
+\end{equation}
+nên $\Phi(\bar{u})=0$, kết hợp với $\bar{u}\in C$ cho $\bar{u}\in\mathcal{S}$.
+Vậy $\omega_{w}(u^{k})\subseteq\mathcal{S}$.
+
+\medskip
+%\noindent\textbf{Bước 4: Kết luận.}
+
+Từ Bước~1, $\lim_{k}D_{g}(u^{*},u^{k})$ tồn tại với mọi $u^{*}\in\mathcal{S}$.
+Từ Bước~3, mọi điểm tụ yếu của $\{u^{k}\}$ thuộc $\mathcal{S}$. Hai điều
+kiện này là giả thiết của Nguyên lý Opial Bregman~(Bổ đề~\ref{lem:opial_bregman}), vậy $\{u^{k}\}$ hội tụ yếu đến một
+điểm của $\mathcal{S}$.
+\end{proof}
+
+% ================================================================
+\section{Thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ
+Bregman nới lỏng}
+\label{sec:brihpm}
+% ================================================================
+
+%\subsection{Động lực và ý tưởng}
+Trong Thuật toán~\ref{alg:biHPM}, bước $u^{k+1}=\overleftarrow{\Pi}^{g}_{C}(\tilde{u}^{k})$
+đòi hỏi tính phép chiếu Bregman lên tập $C$, thao tác này có thể tốn kém khi $C$ có cấu trúc phức tạp. Để khắc phục, Thuật toán \ref{alg:brihpm} xấp xỉ $C$ và các tập $D_{j}$ bằng nửa không gian tiếp tuyến tại mỗi bước lặp, sao cho mọi phép chiếu đều tường minh hoàn toàn nhờ Bổ đề~\ref{lem:halfspace}. Phần này trình bày biến thể nới lỏng của Thuật toán~\ref{alg:biHPM}, dựa theo ý tưởng trong~\cite{thang2025hyperplane}.
+
+\begin{giathiet}%[Biểu diễn mức dưới]
+\label{ass:relaxed2}
+$C=\{u\in U:c(u)\leq 0\}$ và $D_{j}=\{y\in V_{j}:d_{j}(y)\leq 0\}$, trong
+đó $c:U\to\mathbb{R}$ và $d_{j}:V_{j}\to\mathbb{R}$ là các hàm lồi, nửa liên
+tục dưới yếu, với dưới vi phân~(subdifferential) bị chặn trên các tập bị chặn; mỗi $d_{j}$ là
+$K_{j}$-không giảm. Mỗi $T_{j}$ liên tục yếu theo dãy.
+\end{giathiet}
+
+\subsection{Xây dựng thuật toán}
+\subsubsection*{Xây dựng các tập xấp xỉ}
+Tại điểm $w^{k}$, chọn $\xi^{k}\in\partial c(w^{k})$ và
+$\zeta_{j}^{k}\in\partial d_{j}(T_{j}w^{k})$, xây dựng:
+\begin{align}
+  C_{k}&=\{u\in U:c(w^{k})+\langle\xi^{k},u-w^{k}\rangle\leq 0\},\label{eq:Ck2}\\
+  D_{j,k}&=\{y\in V_{j}:d_{j}(T_{j}w^{k})+\langle\zeta_{j}^{k},y-T_{j}w^{k}\rangle\leq 0\}.
+  \label{eq:Djk2}
+\end{align}
+Với mọi $u\in C$, tức $c(u)\leq 0$, từ định nghĩa dưới vi phân
+$\xi^{k}\in\partial c(w^{k})$ ta có
+\begin{equation}
+  c(w^{k})+\langle\xi^{k},u-w^{k}\rangle \leq c(u)\leq 0,
+\end{equation}
+nên $u\in C_{k}$, do đó $C\subseteq C_{k}$.
+Lập luận tương tự cho $\zeta_{j}^{k}\in\partial d_{j}(T_{j}w^{k})$
+cho $D_{j}\subseteq D_{j,k}$ với mọi $k$.
+Vì $K_{j}$ là nón tự đối ngẫu nên $K_{j}^{*}=K_{j}$, và do $d_{j}$ là
+$K_{j}$-không giảm nên $\partial d_{j}(y)\subseteq K_{j}^{*}=K_{j}$ với
+mọi $y$. Do đó $\zeta_{j}^{k}\in\partial d_{j}(T_{j}w^{k})\subseteq K_{j}$,
+và mỗi $D_{j,k}$ là free disposal theo $K_{j}$.
+
+\subsubsection*{Xây dựng hàm mục tiêu}
+Hàm mục tiêu nới lỏng là
+\begin{equation}\label{eq:relaxed_merit}
+  \Phi_{k}(u):=\frac{1}{2}\sum_{j=1}^{m}\|T_{j}u-P_{D_{j,k}}(T_{j}u)\|^{2},
+  \qquad
+  \nabla\Phi_{k}(u)=\sum_{j=1}^{m}(\nabla T_{j}(u))^{*}(I-P_{D_{j,k}})(T_{j}u),
+\end{equation}
+trong đó $P_{D_{j,k}}$ là phép chiếu Euclid lên nửa không gian
+$D_{j,k}$. Vì $D_{j}\subseteq D_{j,k}$, ta có $\Phi_{k}(u^{*})=0$ với mọi
+$u^{*}\in\mathcal{S}$.
+
+%\subsection{Thuật toán B-RiHPM}
+
+\begin{algorithm}[H]\label{alg:brihpm}
+\SetAlgoLined
+\LinesNumbered
+\DontPrintSemicolon
+\caption{Thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ
+Bregman nới lỏng}
+ 
+\textbf{Bước 0 (Bước khởi tạo):} Chọn $\theta \in [0, 1), \varepsilon > 0$ và dãy không âm $\{\varepsilon_k\}$ thỏa mãn: $ \sum_{k=1}^{\infty} \varepsilon_k < \infty.$ Chọn điểm $u^0, u^1 \in C$. Đặt $k := 1$.
+ 
+\textbf{Bước 1 (Bước quán tính):}\label{buoc1_brihpm}
+Chọn $\beta_k \in [0, \bar{\beta}_k]$ với:
+\begin{equation}\label{eq:beta_bound_brihpm}
+    \bar{\beta}_k =
+    \begin{cases}
+        \min\!\left\{ \theta,\ \dfrac{\varepsilon_k}{\|u^k - u^{k-1}\|} \right\}
+        & \text{nếu } u^k \neq u^{k-1}, \\[6pt]
+        \theta
+        & \text{nếu } u^k = u^{k-1}.
+    \end{cases}
+\end{equation}
+Tính:
+\begin{equation}\label{eq:inertial_brihpm}
+    w^k = u^k + \beta_k (u^k - u^{k-1}).
+\end{equation}
+ 
+\textbf{Bước 2 (Bước chiếu nới lỏng):}
+ 
+Tính $\xi^k \in \partial c(w^k)$ và $\zeta_j^k \in \partial d_j(T_j w^k)$.
+Xây dựng các tập xấp xỉ:
+\begin{align}
+    C_k &= \{ u \in U : c(w^k) + \langle \xi^k, u - w^k \rangle \leq 0 \}, \label{eq:Ck_brihpm} \\
+    D_{j,k} &= \{ y \in V_j : d_j(T_j w^k) + \langle \zeta_j^k, y - T_j w^k \rangle \leq 0 \}. \label{eq:Djk_brihpm}
+\end{align}
+Tính hàm mục tiêu nới lỏng và gradient của nó:
+\begin{equation}\label{eq:relaxed_merit_brihpm}
+    \Phi_k(u) := \frac{1}{2} \sum_{j=1}^{m} \| T_j u - P_{D_{j,k}}(T_j u) \|^2, \qquad
+    \nabla \Phi_k(u) = \sum_{j=1}^{m} (\nabla T_j(u))^* (I - P_{D_{j,k}})(T_j u).
+\end{equation}
+ 
+Nếu $\nabla \Phi_k(w^k) = 0$: đặt $u^{k+1} = \overleftarrow{\Pi}^g_{C_k}(w^k)$.
+ 
+Ngược lại, tính $a_k = \nabla \Phi_k(w^k)$, $b_k = \langle a_k, w^k \rangle - \Phi_k(w^k)$,
+xây dựng:
+\begin{equation}\label{eq:halfspace_brihpm}
+    H_k = \{ u \in U : \langle a_k, u \rangle \leq b_k \},
+\end{equation}
+rồi tính:
+\begin{equation}\label{eq:brihpm_step}
+    \tilde{u}^k = \overleftarrow{\Pi}^g_{H_k}(w^k), \qquad
+    u^{k+1} = \overleftarrow{\Pi}^g_{C_k}(\tilde{u}^k).
+\end{equation}
+ 
+\textbf{Tiêu chuẩn dừng}: Nếu $\Phi_k(u^{k+1}) < \varepsilon$, dừng thuật toán.
+Nếu không, đặt $k := k + 1$ và trở lại \textbf{Bước 1}.
+ 
+\end{algorithm}
+
+\begin{nhanxet}
+So với Thuật toán~\ref{alg:biHPM}, mỗi bước lặp của Thuật toán~\ref{alg:brihpm} chỉ cần hai
+phép chiếu lên nửa không gian. Đánh đổi là cần nhiều bước lặp hơn để đạt cùng độ chính xác.
+\end{nhanxet}
+
+\subsection{Phân tích sự hội tụ của thuật toán}
+
+\begin{dinhly}[Hội tụ yếu]\label{thm:relaxed2}
+Dưới Giả thiết~\ref{ass:g}, \ref{ass:data} và~\ref{ass:relaxed2}, dãy
+$\{u^{k}\}$ sinh bởi Thuật toán~\ref{alg:brihpm} hội tụ yếu đến một điểm
+của $\mathcal{S}$.
+\end{dinhly}
+
+\begin{proof}
+Vì $D_{j}\subseteq D_{j,k}$, hàm $\Phi_{k}$ lồi với $\Phi_{k}(u^{*})=0$
+với mọi $u^{*}\in\mathcal{S}$. Do đó $\mathcal{S}\subseteq H_{k}$ (cùng lập
+luận như Bổ đề~\ref{lem:sep2}). Áp dụng Bổ đề~\ref{lem:keyest2}
+với $\Phi_{k}$ thay cho $\Phi$:
+\begin{equation}
+  D_{g}(u^{*},u^{k+1})\leq D_{g}(u^{*},w^{k})
+  -\frac{\sigma}{2}\,\frac{\Phi_{k}(w^{k})^{2}}{\|\nabla\Phi_{k}(w^{k})\|^{2}}
+  -D_{g}(u^{k+1},\tilde{u}^{k}).
+\end{equation}
+Các Bước~1--2 của chứng minh Định lý~\ref{thm:weak} lặp lại hoàn toàn và cho:
+$\lim_{k}D_{g}(u^{*},u^{k})$ tồn tại, $\{u^{k}\}$ bị chặn, và
+\begin{equation}\label{eq:relax_vanish}
+  \Phi_{k}(w^{k})\to 0,\quad
+  \|{\tilde{u}^{k}-w^{k}}\|\to 0,\quad
+  \|{u^{k+1}-\tilde{u}^{k}}\|\to 0.
+\end{equation}
+Từ~\eqref{eq:relax_vanish}: $\|u^{k+1}-w^{k}\|\to 0$, kết hợp
+$\|w^{k}-u^{k}\|\leq\varepsilon_{k}\to 0$ cho $\|u^{k+1}-u^{k}\|\to 0$.
+
+%\textit{Các điểm tụ yếu thuộc $\mathcal{S}$.} 
+Cho $\bar{u}\in\omega_{w}(u^{k})$,
+$u^{k_{l}}\rightharpoonup\bar{u}$; thì $w^{k_{l}}\rightharpoonup\bar{u}$ và
+$T_{j}w^{k_{l}}\rightharpoonup T_{j}\bar{u}$ (liên tục yếu của $T_{j}$). Từ
+$u^{k_{l}+1}\in C_{k_{l}}$:
+\begin{equation}
+  c(w^{k_{l}})\leq\langle\xi^{k_{l}},w^{k_{l}}-u^{k_{l}+1}\rangle
+  \leq\|\xi^{k_{l}}\|\cdot\|w^{k_{l}}-u^{k_{l}+1}\|\to 0,
+\end{equation}
+nên tính nửa liên tục dưới yếu của $c$ cho $c(\bar{u})\leq 0$, tức
+$\bar{u}\in C$. Tương tự, từ $P_{D_{j,k_{l}}}(T_{j}w^{k_{l}})\in D_{j,k_{l}}$:
+\begin{equation}
+  d_{j}(T_{j}w^{k_{l}})\leq\|\zeta_{j}^{k_{l}}\|\cdot
+  \|(I-P_{D_{j,k_{l}}})(T_{j}w^{k_{l}})\|\to 0.
+\end{equation}
+Vì $\Phi_k(w^k) \to 0$ theo~\eqref{eq:relax_vanish} và
+\[
+\Phi_k(w^k) = \frac{1}{2}\sum_{j=1}^{m}\|(I-P_{D_{j,k}})(T_j w^k)\|^2,
+\]
+suy ra $\|(I - P_{D_{j,k_l}})(T_j w^{k_l})\| \to 0$ với mọi $j$.
+Kết hợp với $\|\zeta_j^{k_l}\|$ bị chặn (do giả thiết~\ref{ass:relaxed2}), suy ra
+$d_j(T_j w^{k_l}) \to 0$.
+Vì $d_j$ nửa liên tục dưới yếu và $T_j w^{k_l} \rightharpoonup T_j\bar{u}$, nên
+\begin{equation}
+    d_j(T_j\bar{u}) \leq \liminf_{l\to\infty} d_j(T_j w^{k_l}) \leq 0,
+\end{equation}
+tức $T_j\bar{u} \in D_j$, với mọi $j = 1,\ldots,m$.
+Vậy $\bar{u} \in C \cap \bigcap_{j=1}^{m} T_j^{-1}(D_j) = \mathcal{S}$,
+suy ra $\omega_w(u^k) \subseteq \mathcal{S}$.
+
+Vì $\lim_k D_g(u^*, u^k)$ tồn tại với mọi $u^* \in \mathcal{S}$
+và $\omega_w(u^k) \subseteq \mathcal{S}$, áp dụng Nguyên lý Opial--Bregman
+(Bổ đề~\ref{lem:opial_bregman}) ta có $\{u^k\}$ hội tụ yếu
+đến một điểm của $\mathcal{S}$.
+\end{proof}
+
+% ================================================================
+\section{Thuật toán chiếu siêu phẳng có quán tính Bregman--Halpern}
+\label{sec:bhhpm}
+% ================================================================
+
+Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm} chỉ đảm bảo hội tụ yếu. Để có hội tụ mạnh ta kết hợp với kỹ thuật Halpern~\cite{xulemma}: tại mỗi bước, trung bình %dương theo gương (mirror average) 
+giữa điểm neo $y^{*}\in C$ cố định và điểm chiếu $v^{k}$ vừa tính. 
+%Giới hạn thu được là phép chiếu Bregman của $y^{*}$ lên $\mathcal{S}$, tức điểm nghiệm "gần nhất" với $y^{*}$ theo nghĩa của hình học $g$.
+
+\begin{giathiet}[Tham số Halpern]\label{ass:halpern}
+Điểm neo $y^{*}\in C\cap\operatorname{int}(\operatorname{dom}g)$ và dãy
+$\{\gamma_{k}\}\subset(0,1)$ thỏa mãn:
+\begin{equation}\label{eq:gamma_cond}
+  \gamma_{k}\to 0,\qquad \sum_{k=1}^{\infty}\gamma_{k}=\infty,\qquad
+  \varepsilon_{k}=o(\gamma_{k}).
+\end{equation}
+\end{giathiet}
+
+%\subsection*{Bổ đề Jensen Bregman và bổ đề neo}
+
+\begin{bode}[Đẳng thức đối ngẫu liên hợp~(xem~\cite{BBC01,HornBC})]\label{lem:conj_dual}
+Cho $p,z\in\operatorname{int}(\operatorname{dom}g)$. Khi đó:
+\begin{equation}\label{eq:conj_dual}
+  D_{g}(p,z) = D_{g^{*}}\bigl(\nabla g(z),\,\nabla g(p)\bigr).
+\end{equation}
+\end{bode}
+\begin{proof}
+Với $x\in\operatorname{int}(\operatorname{dom}g)$, hàm $u\mapsto\langle\nabla g(x),u\rangle-g(u)$
+lõm (do $g$ lồi) và có gradient $\nabla g(x)-\nabla g(u)=0$ tại
+$u=x$ nên đạt cực đại tại $u=x$. Theo Định nghĩa~\ref{def:fenchel_conjugate} của
+liên hợp Fenchel, suy ra đẳng thức Fenchel:
+\begin{equation}\label{eq:fenchel_eq}
+  g^{*}(\nabla g(x)) = \langle\nabla g(x),\,x\rangle - g(x),
+  \qquad \forall\,x\in\operatorname{int}(\operatorname{dom}g).
+\end{equation}
+Vì $g$ là hàm Legendre, $\nabla g^{*}=(\nabla g)^{-1}$, do đó
+$\nabla g^{*}(\nabla g(p))=p$. Áp dụng định nghĩa~\eqref{eq:breg} của $D_{g^{*}}$ với
+đối số $\nabla g(z)$ và điểm tham chiếu $\nabla g(p)$, rồi thay~\eqref{eq:fenchel_eq}
+tại $x=z$ và $x=p$:
+\begin{align*}
+  D_{g^{*}}\bigl(\nabla g(z),\nabla g(p)\bigr)
+  &= g^{*}(\nabla g(z)) - g^{*}(\nabla g(p))
+     - \bigl\langle\, p,\ \nabla g(z)-\nabla g(p)\,\bigr\rangle\\
+  &= \underbrace{\langle\nabla g(z),z\rangle - g(z)}_{=\,g^{*}(\nabla g(z))}
+     \;\underbrace{-\,\langle\nabla g(p),p\rangle + g(p)}_{=\,-g^{*}(\nabla g(p))}
+     \;-\; \langle p,\nabla g(z)\rangle + \langle p,\nabla g(p)\rangle\\
+  &= g(p) - g(z) - \langle\nabla g(z),\,p-z\rangle
+     \;+\;\underbrace{\bigl(-\langle\nabla g(p),p\rangle+\langle p,\nabla g(p)\rangle\bigr)}_{=\,0}\\
+  &= D_{g}(p,z).
+\end{align*}
+\end{proof}
+
+\begin{bode}[Bất đẳng thức Bregman--Jensen~(xem~\cite{BBC01,HornBC})]\label{lem:jensen2}
+Cho $p\in\operatorname{int}(\operatorname{dom}g)$, $\theta\in[0,1]$ và
+$x,y\in\operatorname{int}(\operatorname{dom}g)$. Khi đó
+\begin{equation}
+  D_{g}\!\Bigl(p,\,\nabla g^{*}\!\bigl(\theta\nabla g(x)+(1-\theta)\nabla g(y)\bigr)\Bigr)
+  \leq \theta\,D_{g}(p,x)+(1-\theta)\,D_{g}(p,y).
+\end{equation}
+\end{bode}
+\begin{proof}
+Đặt $\eta:=\nabla g(p)$ và $\xi:=\theta\nabla g(x)+(1-\theta)\nabla g(y)$.
+Theo Bổ đề~\ref{lem:conj_dual}, với mọi $z\in\operatorname{int}(\operatorname{dom}g)$,
+\begin{equation}\label{eq:jensen_step1}
+  D_{g}(p,z) = D_{g^{*}}(\nabla g(z),\,\eta).
+\end{equation}
+Vì $g$ là hàm Legendre nên $g^{*}$ lồi (Định nghĩa~\ref{def:fenchel_conjugate}); do đó
+hàm
+\[
+  \zeta\longmapsto D_{g^{*}}(\zeta,\eta)
+  = g^{*}(\zeta)-g^{*}(\eta)-\langle\nabla g^{*}(\eta),\,\zeta-\eta\rangle
+\]
+là tổng của hàm lồi $g^{*}(\zeta)$ và một hàm affine theo $\zeta$ nên lồi theo
+$\zeta$. Áp dụng tính lồi tại $\zeta=\xi$:
+\begin{align*}
+  D_{g}\bigl(p,\nabla g^{*}(\xi)\bigr)
+  &= D_{g^{*}}(\xi,\eta) &&\text{(\eqref{eq:jensen_step1} với $z=\nabla g^{*}(\xi)$)}\\
+  &\leq \theta\,D_{g^{*}}(\nabla g(x),\eta)+(1-\theta)\,D_{g^{*}}(\nabla g(y),\eta)
+    &&\\
+  &= \theta\,D_{g}(p,x)+(1-\theta)\,D_{g}(p,y),
+    &&\text{(\eqref{eq:jensen_step1} với $z=x$ và $z=y$)}
+\end{align*}
+Thay $\xi=\theta\nabla g(x)+(1-\theta)\nabla g(y)$, ta có:
+\begin{equation}\label{eq:jensen_final}
+  D_{g}\!\Bigl(p,\,\nabla g^{*}\!\bigl(\theta\nabla g(x)+(1-\theta)\nabla g(y)\bigr)\Bigr)
+  \leq \theta\,D_{g}(p,x)+(1-\theta)\,D_{g}(p,y).
+\end{equation}
+\end{proof}
+
+\begin{bode}\label{lem:anchor2}
+Cho $p,v,y^{*}\in\operatorname{int}\operatorname{dom}g$, $\gamma\in[0,1]$ và
+\begin{equation*}
+  z = \nabla g^{*}\!\bigl(\gamma\nabla g(y^{*})+(1-\gamma)\nabla g(v)\bigr).
+\end{equation*}
+Khi đó:
+\begin{equation}\label{eq:anchor_id2}
+  D_{g}(p,z) = (1-\gamma)\,D_{g}(p,v)
+    + \gamma\langle\nabla g(y^{*})-\nabla g(p),\,z-p\rangle
+    - (1-\gamma)\,D_{g}(z,v) - \gamma\,D_{g}(z,p),
+\end{equation}
+và:
+\begin{equation}\label{eq:anchor_ineq}
+  D_{g}(p,z)\leq(1-\gamma)\,D_{g}(p,v)
+    +\gamma\langle\nabla g(y^{*})-\nabla g(p),\,z-p\rangle.
+\end{equation}
+\end{bode}
+\begin{proof}
+Đặt $\xi := \nabla g(z) = \gamma\nabla g(y^{*}) + (1-\gamma)\nabla g(v)$ và
+khai triển: $$D_g(x,y) = g(x) - g(y) - \langle\nabla g(y), x-y\rangle.$$
+\noindent Xét biểu thức
+\[
+    \Delta := (1-\gamma)D_g(p,v)
+    + \gamma\langle\nabla g(y^{*})-\nabla g(p),\, z-p\rangle
+    - D_g(p,z).
+\]
+Các số hạng chứa $\nabla g(y^{*})$ trong $\Delta$ thỏa mãn:
+\begin{align*}
+    &\gamma\langle\nabla g(y^{*}), z-p\rangle + \langle\xi, p-z\rangle\\
+    &\quad= \gamma\langle\nabla g(y^{*}), z-p\rangle
+      + \gamma\langle\nabla g(y^{*}), p-z\rangle
+      + (1-\gamma)\langle\nabla g(v), p-z\rangle \\
+    &\quad= (1-\gamma)\langle\nabla g(v), p-z\rangle.
+\end{align*}
+Do đó:
+\begin{align*}
+  \Delta
+  &= g(z) - \gamma g(p) - (1-\gamma)g(v)
+    - \gamma\langle\nabla g(p), z-p\rangle
+    + (1-\gamma)\langle\nabla g(v), v-z\rangle \\
+  &= \gamma\bigl[g(z)-g(p)-\langle\nabla g(p),z-p\rangle\bigr]
+    + (1-\gamma)\bigl[g(z)-g(v)-\langle\nabla g(v),z-v\rangle\bigr] \\
+  &= \gamma\,D_g(z,p) + (1-\gamma)\,D_g(z,v).
+\end{align*}
+Suy ra đẳng thức~\eqref{eq:anchor_id2}. Vì $D_g \geq 0$, ta có
+$\Delta \geq 0$, từ đó thu được bất đẳng thức~\eqref{eq:anchor_ineq}.
+\end{proof}
+
+\begin{nhanxet}
+Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$, bất đẳng thức~\eqref{eq:anchor_ineq} là:
+\begin{equation}
+    \|z-p\|^{2}\leq(1-\gamma)\|v-p\|^{2}+2\gamma\langle y^{*}-p,z-p\rangle.
+\end{equation}
+%,đây là bất đẳng thức nền tảng của phương pháp Halpern Euclid.
+\end{nhanxet}
+
+\subsection{Xây dựng thuật toán}
+
+\begin{algorithm}[H]\label{alg:bhhpm}
+\SetAlgoLined
+\LinesNumbered
+\DontPrintSemicolon
+\caption{Thuật toán chiếu siêu phẳng có quán tính Bregman--Halpern}
+ 
+\textbf{Bước 0 (Bước khởi tạo):}
+\begin{itemize}
+    \item Chọn $\theta \in [0, 1), \varepsilon > 0$ và dãy không âm $\{\varepsilon_k\}$ thỏa mãn
+    $\sum_{k=1}^{\infty} \varepsilon_k < \infty$.
+    \item Chọn điểm neo $y^* \in C \cap \operatorname{int} \operatorname{dom} g$
+    và dãy $\{\gamma_k\} \subset (0, 1)$ thỏa mãn:
+    \begin{equation}\label{eq:gamma_cond_bhhpm}
+        \lim_{k \to \infty} \gamma_k = 0, \qquad
+        \sum_{k=1}^{\infty} \gamma_k = \infty, \qquad
+        \lim_{k \to \infty} \dfrac{\varepsilon_k}{\gamma_k} = 0.
+    \end{equation}
+    \item Chọn điểm $u^0, u^1 \in C$. Đặt $k := 1$.
+\end{itemize}
+ 
+\textbf{Bước 1 (Bước quán tính):}\label{buoc1_bhhpm}
+Chọn $\beta_k \in [0, \bar{\beta}_k]$ với:
+\begin{equation}\label{eq:beta_bound_bhhpm}
+    \bar{\beta}_k =
+    \begin{cases}
+        \min\!\left\{ \theta,\ \dfrac{\varepsilon_k}{\|u^k - u^{k-1}\|} \right\}
+        & \text{nếu } u^k \neq u^{k-1}, \\[6pt]
+        \theta
+        & \text{nếu } u^k = u^{k-1}.
+    \end{cases}
+\end{equation}
+Tính:
+\begin{equation}\label{eq:inertial_bhhpm}
+    w^k = u^k + \beta_k (u^k - u^{k-1}).
+\end{equation}
+ 
+\textbf{Bước 2 (Bước chiếu):}
+ 
+Nếu $\nabla \Phi(w^k) = 0$: đặt $v^k = \overleftarrow{\Pi}^g_C(w^k)$.
+ 
+Ngược lại, tính $a_k = \nabla \Phi(w^k)$, $b_k = \langle a_k, w^k \rangle - \Phi(w^k)$,
+xây dựng:
+\begin{equation}\label{eq:halfspace_bhhpm}
+    H_k = \{ u \in U : \langle a_k, u \rangle \leq b_k \},
+\end{equation}
+rồi tính:
+\begin{equation}\label{eq:bhhpm_step2}
+    \tilde{u}^k = \overleftarrow{\Pi}^g_{H_k}(w^k)
+    = \nabla g^*\!\bigl(\nabla g(w^k) - \lambda_k a_k\bigr), \qquad
+    v^k = \overleftarrow{\Pi}^g_C(\tilde{u}^k),
+\end{equation}
+trong đó $\lambda_k > 0$ là nghiệm của
+$\varphi(\lambda) = \langle a_k, \nabla g^*(\nabla g(w^k) - \lambda a_k) \rangle - b_k = 0$.
+ 
+\textbf{Bước 3 (Cập nhật Halpern):}
+Tính điểm tiếp theo: %bằng bước trung bình gương (mirror average):
+\begin{equation}\label{eq:halpern_update}
+    u^{k+1} = \nabla g^*\!\bigl(\gamma_k \nabla g(y^*) + (1 - \gamma_k) \nabla g(v^k)\bigr).
+\end{equation}
+ 
+\textbf{Tiêu chuẩn dừng}: Nếu $\Phi(u^{k+1}) < \varepsilon$, dừng thuật toán.
+Nếu không, đặt $k := k + 1$ và trở lại \textbf{Bước 1}.
+ 
+\end{algorithm}
+
+\begin{nhanxet}
+Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$, Bước~3 trở thành
+$u^{k+1}=\gamma_{k}y^{*}+(1-\gamma_{k})v^{k}$, tức là bước viscosity của \cite{thang2025hyperplane} với $\psi\equiv y^{*}$ (co $\alpha=0$). %hay bước Halpern của \cite{InertialBregman}.
+\end{nhanxet}
+
+\subsection{Phân tích sự hội tụ của thuật toán}
+
+\begin{dinhly}[Hội tụ mạnh]\label{thm:strong2}
+Dưới Giả thiết~\ref{ass:g}, \ref{ass:data} và~\ref{ass:halpern}, dãy
+$\{u^{k}\}$ sinh bởi Thuật toán~\ref{alg:bhhpm} hội tụ mạnh đến
+$u^{\dagger}:=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})$, tức là phép
+chiếu Bregman của điểm neo $y^{*}$ lên tập nghiệm $\mathcal{S}$. Đặc biệt,
+khi $g=\dfrac{1}{2}\|\cdot\|^{2}$ và $y^{*}=0$, giới hạn $u^{\dagger}$ là
+nghiệm có chuẩn nhỏ nhất của~\eqref{eq:nsfpmos}.
+\end{dinhly}
+
+\begin{proof}
+Đặt $u^{\dagger}=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})\in\mathcal{S}$
+và $s_{k}:=D_{g}(u^{\dagger},u^{k})\geq 0$.
+
+\medskip
+\noindent\textbf{Bước 1: $u^k$ bị chặn.}
+
+Vì $v^{k}$ được tạo ra từ Bước~2 của Thuật toán~\ref{alg:biHPM} (thay
+$u^{k+1}$ bằng $v^{k}$), áp dụng Bổ đề~\ref{lem:keyest2}:
+\begin{align}
+  D_{g}(u^{\dagger},v^{k})&\leq D_{g}(u^{\dagger},w^{k})-G_{k},\quad G_{k}\geq 0,
+  \label{eq:str_i}\\
+  D_{g}(u^{\dagger},w^{k})&\leq D_{g}(u^{\dagger},u^{k})+c_{k}\sqrt{D_{g}(u^{\dagger},u^{k})}
+  +e_{k}^{2},\label{eq:str_ii}
+\end{align}
+với $c_{k}=L\sqrt{2/\sigma}\,\varepsilon_{k}$, $e_{k}=\sqrt{L/2}\,\varepsilon_{k}$.
+Áp dụng Bổ đề~\ref{lem:jensen2} cho~\eqref{eq:halpern_update} với
+$p=u^{\dagger}$, $x=y^{*}$, $y=v^{k}$, $\theta=\gamma_{k}$:
+\[
+  s_{k+1}\leq\gamma_{k}D_{g}(u^{\dagger},y^{*})+(1-\gamma_{k})D_{g}(u^{\dagger},v^{k}).
+\]
+Kết hợp với~\eqref{eq:str_i}--\eqref{eq:str_ii} và $(1-\gamma_{k})\leq 1$ và $G_{k}\geq 0$, ta bỏ qua số hạng
+$(1-\gamma_{k})(-G_{k})$ để thu được:
+\[
+  s_{k+1}\leq\gamma_{k}R+(1-\gamma_{k})\bigl(s_{k}+c_{k}\sqrt{s_{k}}+e_{k}^{2}\bigr),
+  \qquad R:=D_{g}(u^{\dagger},y^{*}).
+\]
+Áp dụng bất đẳng thức Young $ab\leq\dfrac{a^{2}}{2\varepsilon}+\dfrac{\varepsilon b^{2}}{2}$
+với $a=c_{k}$, $b=\sqrt{s_{k}}$, $\varepsilon=\gamma_{k}$: $c_{k}\sqrt{s_{k}}\leq\dfrac{\gamma_{k}}{2}s_{k}+
+\dfrac{c_{k}^{2}}{2\gamma_{k}}$ cho:
+\[
+  s_{k+1}\leq\Bigl(1-\frac{\gamma_{k}}{2}\Bigr)s_{k}+\gamma_{k}\cdot 2R+\delta_{k},
+  \quad \delta_{k}:=\frac{c_{k}^{2}}{2\gamma_{k}}+e_{k}^{2}.
+\]
+Vì $\varepsilon_k = o(\gamma_k)$ và $\sum_k \varepsilon_k < \infty$, ta có
+$\dfrac{c_k^2}{\gamma_k} = \dfrac{2L^2}{\sigma}\,\varepsilon_k \cdot
+\dfrac{\varepsilon_k}{\gamma_k} \leq C\varepsilon_k$
+và $e_k^2 \leq \dfrac{L}{2}\,\varepsilon_k \sup_j \varepsilon_j$,
+do đó $\sum_k \delta_k < \infty$.
+
+\noindent Đặt $A_k = \max\{s_1, 2R\} + \sum_{j=1}^{k-1}\delta_j$.
+Vì $A_k \geq 2R$ và $\delta_k \geq 0$, nếu $s_k \leq A_k$ thì với
+$\alpha_k = \gamma_k/2 \in (0,1)$:
+\[
+    s_{k+1} \leq (1-\alpha_k)A_k + \alpha_k \cdot 2R + \delta_k
+    \leq A_k + \delta_k = A_{k+1}.
+\]
+Quy nạp từ $s_1 \leq A_1$ cho $s_k \leq A_k \leq \max\{s_1, 2R\}
++ \sum_j \delta_j =: S^* < \infty$.
+Do bất đẳng thức trái~\eqref{eq:sandwich}, $\{u^{k}\}$ bị chặn.
+
+\medskip
+\noindent\textbf{Bước 2: Ước lượng đưa về Bổ đề~\ref{lem:seq2}.}
+
+Áp dụng Bổ đề~\ref{lem:anchor2} với $p=u^{\dagger}$, $a=y^{*}$, $v=v^{k}$,
+$z=u^{k+1}$, $\gamma=\gamma_{k}$, rồi dùng~\eqref{eq:str_i}--\eqref{eq:str_ii}:
+\begin{equation}\label{eq:str_A2}
+  s_{k+1}\leq(1-\gamma_{k})s_{k}+\gamma_{k}\tilde{\beta}_{k},
+\end{equation}
+\begin{equation}\label{eq:str_B2}
+  s_{k+1}\leq s_{k}-(1-\gamma_{k})G_{k}+\eta_{k},
+\end{equation}
+trong đó
+$\beta_{k}:=\langle\nabla g(y^{*})-\nabla g(u^{\dagger}),u^{k+1}-u^{\dagger}\rangle$,
+$\tilde{\beta}_{k}:=\beta_{k}+\eta_{k}/\gamma_{k}$ và
+$\eta_k := (1-\gamma_k)(c_k\sqrt{s_k} + e_k^2) \leq c_k\sqrt{S^*} + e_k^2$,
+nên $\eta_k/\gamma_k \to 0$ vì $\varepsilon_k = o(\gamma_k)$.\\
+Đặt $\zeta_{k}:=(1-\gamma_{k})G_{k}\geq 0$ và $\tilde{\delta}_{k}:=\eta_{k}+\gamma_{k}(\beta_{k}-s_{k})\to 0$
+(vì $\gamma_{k}\to 0$ và $\beta_{k},s_{k}$ bị chặn). Hai bất đẳng thức
+\eqref{eq:str_A2}--\eqref{eq:str_B2} thỏa mãn cấu trúc của
+Bổ đề~\ref{lem:seq2} với $\alpha_{k}=\gamma_{k}$, $\zeta_{k}$,
+$\delta_{k}=\tilde{\delta}_{k}$.
+
+\medskip
+\noindent\textbf{Bước 3: Điều kiện dãy con.}
+
+Cho $\{k_{i}\}$ thỏa $\zeta_{k_{i}}\to 0$, tức $G_{k_{i}}\to 0$ (vì
+$\gamma_{k}\to 0$). Từ $G_{k_{i}}\to 0$: $\Phi(w^{k_{i}})\to 0$,
+$\|{\tilde{u}^{k_{i}}-w^{k_{i}}}\|\to 0$,
+$\|{v^{k_{i}}-\tilde{u}^{k_{i}}}\|\to 0$, suy ra
+$\|v^{k_{i}}-u^{k_{i}}\|\to 0$. Từ~\eqref{eq:halpern_update}:
+$\nabla g(u^{k_{i}+1})-\nabla g(v^{k_{i}})=
+\gamma_{k_{i}}(\nabla g(y^{*})-\nabla g(v^{k_{i}}))\to 0$, nên bởi tính
+Lipschitz của $\nabla g^{*}$: $\|u^{k_{i}+1}-v^{k_{i}}\|\to 0$ và
+$\|u^{k_{i}+1}-u^{k_{i}}\|\to 0$.
+
+Dãy $\{u^{k_{i}}\}$ bị chặn nên có dãy con $u^{k_{i_{l}}}\rightharpoonup\bar{u}$.
+Khi đó $w^{k_{i_{l}}}\rightharpoonup\bar{u}$ với $\Phi(w^{k_{i_{l}}})\to 0$,
+nên tính nửa liên tục dưới yếu của $\Phi$ và $\bar{u}\in C$ cho $\bar{u}\in\mathcal{S}$
+(như Bước~3 của Định lý~\ref{thm:weak}). Mặt khác $u^{k_{i_{l}}+1}\rightharpoonup\bar{u}$
+và bất đẳng thức biến phân~\eqref{eq:vi} cho
+$u^{\dagger}=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})$ suy ra:
+\[
+  \limsup_{l}\,\beta_{k_{i_{l}}}
+  = \langle\nabla g(y^{*})-\nabla g(u^{\dagger}),\,\bar{u}-u^{\dagger}\rangle
+  \leq 0.
+\]
+Vì lập luận trên áp dụng được cho mọi dãy con hội tụ yếu của $\{u^{k_i}\}$,
+suy ra $\limsup_{i}\beta_{k_{i}}\leq 0$.
+Từ $\tilde{\beta}_{k_i} - \beta_{k_i} = \eta_{k_i}/\gamma_{k_i} \to 0$,
+suy ra $\limsup_i \tilde{\beta}_{k_i} \leq 0$.
+Điều kiện của Bổ đề~\ref{lem:seq2} được thỏa mãn, suy ra $s_{k}\to 0$.
+
+\medskip
+$D_{g}(u^{\dagger},u^{k})\to 0$; từ bất đẳng thức trái~\eqref{eq:sandwich}:
+$\|u^{k}-u^{\dagger}\|\leq\sqrt{2s_{k}/\sigma}\to 0$.
+Vậy $u^{k}\to u^{\dagger}$ mạnh.
+
+Với $g=\dfrac{1}{2}\|\cdot\|^{2}$ và $y^{*}=0$, bất đẳng thức biến
+phân~\eqref{eq:vi} là $\langle -u^{\dagger},p-u^{\dagger}\rangle\leq 0$
+với mọi $p\in\mathcal{S}$, tức là $\|u^{\dagger}\|\leq\|p\|$: $u^{\dagger}$ là
+nghiệm có chuẩn nhỏ nhất.
+\end{proof}
+
+% ================================================================
+
+\section{Các trường hợp đặc biệt}
+\label{sec:special_cases}
+% ================================================================
+
+% ----------------------------------------------------------------
+
+
+% ----------------------------------------------------------------
+\subsection{Trường hợp không có quán tính}
+\label{subsec:non_inertial}
+% ----------------------------------------------------------------
+
+Đặt $\beta_{k} = 0$ với mọi $k$ (tức là $\theta = 0$). Khi đó
+$w^{k} = u^{k}$ và Thuật toán~\ref{alg:biHPM} thu về thuật toán chiếu
+siêu phẳng Bregman không quán tính: nếu $\nabla\Phi(u^{k}) = 0$ thì đặt
+$u^{k+1} = \overleftarrow{\Pi}^{g}_{C}(u^{k})$; ngược lại, ta tính
+$\tilde{u}^{k} = \overleftarrow{\Pi}^{g}_{H_{k}}(u^{k})$ rồi
+$u^{k+1} = \overleftarrow{\Pi}^{g}_{C}(\tilde{u}^{k})$. Tương tự, Thuật
+toán~\ref{alg:brihpm} và Thuật toán~\ref{alg:bhhpm} không quán tính cũng thu
+về các biến thể tương ứng. So với trường hợp có quán tính, biến thể này chỉ cần
+lưu một điểm lặp ($u^{k}$ thay vì cả $u^{k-1}$ và $u^{k}$) nhưng thường
+hội tụ chậm hơn trong thực tế.
+
+% ----------------------------------------------------------------
+\subsection{Trường hợp toán tử tuyến tính}
+\label{subsec:linear}
+% ----------------------------------------------------------------
+
+Giả sử mỗi $T_{j} \colon U \to V_{j}$ là toán tử tuyến tính liên tục, tức
+$T_{j}u = A_{j}u$ với $A_{j} \colon U \to V_{j}$ tuyến tính bị chặn. Khi đó
+$\nabla T_{j}(u) = A_{j}$ không phụ thuộc vào $u$, gradient hàm mục tiêu:
+\[
+  \nabla\Phi(u)
+  = \sum_{j=1}^{m} A_{j}^{*}(I - P_{D_{j}})(A_{j}u),
+\]
+và điều kiện $K_{j}$-lồi của $T_{j}$ (Giả thiết~\ref{ass:data}(c)) được
+thỏa mãn.
+
+Trong trường hợp này ba thuật toán với hàm sinh Mahalanobis
+$g(u) = \dfrac{1}{2}\langle u, Au\rangle$ có toàn bộ các bước tường minh dạng
+đóng, không cần bất kỳ vòng lặp trong nào:
+\begin{align*}
+  \tilde{u}^{k} &= w^{k}
+    - \dfrac{\Phi(w^{k})}{\langle\nabla\Phi(w^{k}),\,A^{-1}\nabla\Phi(w^{k})\rangle}\,
+      A^{-1}\nabla\Phi(w^{k}),
+  \qquad u^{k+1} &= \overleftarrow{\Pi}^{g}_{C}(\tilde{u}^{k}).
+\end{align*}
+
+
+% ----------------------------------------------------------------
+\subsection{Trường hợp một tập đầu ra}
+\label{subsec:sfp}
+% ----------------------------------------------------------------
+
+Đặt $m = 1$, $T_{1} = T$, $D_{1} = D$. Bài toán~\eqref{eq:nsfpmos} trở thành
+bài toán chấp nhận tách phi tuyến:
+\begin{equation}\label{eq:sfp}
+  \text{tìm}\quad u^{*} \in C \quad\text{sao cho}\quad T(u^{*}) \in D.
+\end{equation}
+Hàm mục tiêu và gradient:
+\[
+  \Phi(u) = \dfrac{1}{2}\,d\bigl(T(u),\,D\bigr)^{2}, \qquad
+  \nabla\Phi(u) = \bigl(\nabla T(u)\bigr)^{*}(I - P_{D})(T(u)).
+\]
+Ba thuật toán áp dụng trực tiếp cho~\eqref{eq:sfp}
+với một lần tính $T(w^{k})$ và $P_{D}(T(w^{k}))$ mỗi bước lặp. 
+
+\subsection{Một số hàm sinh phổ biến}
+\label{subsec:generating_functions}
+% ----------------------------------------------------------------
+
+\subsubsection*{Hàm sinh bình phương chuẩn}
+
+Chọn $g(u) = \dfrac{1}{2}\|u\|^{2}$. Khi đó:
+\[
+  \nabla g = \nabla g^{*} = I, \qquad
+  D_{g}(x,y) = \dfrac{1}{2}\|x-y\|^{2}, \qquad
+  \sigma = L = 1,
+\]
+và phép chiếu ngược Bregman $\overleftarrow{\Pi}^{g}_{K} = P_{K}$ trùng với
+phép chiếu metric. Trong Bổ đề~\ref{lem:halfspace}, phương trình~\eqref{eq:lambda}
+cho nghiệm $\lambda^{*} = \Phi(w)/\|\nabla\Phi(w)\|^{2}$ và bước
+chiếu lên nửa không gian là:
+\[
+  \tilde{u}^{k}
+  = w^{k} - \frac{\Phi(w^{k})}{\|\nabla\Phi(w^{k})\|^{2}}\,\nabla\Phi(w^{k})
+  = P_{H_{k}}(w^{k}), \qquad
+  u^{k+1} = P_{C}(\tilde{u}^{k}).
+\]
+Ước lượng~\eqref{eq:est_main} trở thành
+\[
+  \dfrac{1}{2}\|u^{k+1}-u^{*}\|^{2}
+  \leq \dfrac{1}{2}\|w^{k}-u^{*}\|^{2}
+       - \dfrac{\Phi(w^{k})^{2}}{\|\nabla\Phi(w^{k})\|^{2}}
+       - \dfrac{1}{2}\|u^{k+1}-\tilde{u}^{k}\|^{2},
+\]
+đây chính xác là ước lượng Euclid trong~\cite{thang2025hyperplane}. Do đó
+ba thuật toán trên lần lượt thu về ba thuật toán
+của~\cite{thang2025hyperplane} và các Định lý~\ref{thm:weak},
+\ref{thm:relaxed2}, \ref{thm:strong2} thu về các kết quả hội tụ tương ứng
+trong~\cite{thang2025hyperplane}.
+
+\subsubsection*{Hàm sinh Mahalanobis}
+
+Chọn $g(u) = \dfrac{1}{2}\langle u, Au\rangle$ với $A = A^{*} \succ 0$
+(toán tử đối xứng xác định dương). Khi đó:
+\[
+  \nabla g = A, \qquad \nabla g^{*} = A^{-1}, \qquad
+  D_{g}(x,y) = \dfrac{1}{2}\langle x-y,\, A(x-y)\rangle,
+\]
+với $\sigma = \lambda_{\min}(A)$, $L = \lambda_{\max}(A)$, nên Giả
+thiết~\ref{ass:g} được thỏa mãn. Phương trình~\eqref{eq:lambda} có nghiệm
+tường minh $\lambda^{*} = (\langle a, w\rangle - b)/\langle a, A^{-1}a\rangle$
+và phép chiếu ngược Bregman lên nửa không gian là:
+\begin{equation}\label{eq:bproj_mahal}
+  \overleftarrow{\Pi}^{g}_{H}(w)
+  = w - \frac{\langle a, w\rangle - b}{\langle a, A^{-1}a\rangle}\,A^{-1}a.
+\end{equation}
+Đây là phép chiếu xiên theo hướng $A^{-1}a$, thích nghi với metric $A$. Mỗi bước lặp chỉ cần tính $A^{-1}a$ một lần. Khi bài toán có tính bất đẳng
+hướng, chọn $A$ là tiền điều kiện phù hợp có thể giảm đáng kể số bước lặp so với trường hợp Euclid $A = I$.
+
+\subsubsection*{Hàm sinh entropy}
+
+Xét $U = \mathbb{R}^{n}$ và chọn
+$g(u) = \sum_{i=1}^{n}\bigl(u_{i}\log u_{i} - u_{i}\bigr)$
+trên $\operatorname{dom} g = \mathbb{R}^{n}_{>0}$. Khi đó:
+\[
+  \nabla g(u) = (\log u_{i})_{i}, \qquad
+  \nabla g^{*}(\xi) = (e^{\xi_{i}})_{i}, \qquad
+  D_{g}(x,y) = \sum_{i}\Bigl(x_{i}\log\frac{x_{i}}{y_{i}} - x_{i} + y_{i}\Bigr)
+\]
+là phân kỳ Kullback–Leibler tổng quát. Theo Bổ đề~\ref{lem:halfspace}, phép
+chiếu lên nửa không gian $H = \{u : \langle a, u\rangle \leq b\}$ có dạng:
+\begin{equation}\label{eq:bproj_entropy}
+  \overleftarrow{\Pi}^{g}_{H}(w)
+  = \bigl(w_{i}\,e^{-\lambda^{*}a_{i}}\bigr)_{i},
+  \qquad \lambda^{*} > 0 \text{ nghiệm của }
+  \sum_{i} a_{i}\,w_{i}\,e^{-\lambda a_{i}} = b.
+\end{equation}
+Phép chiếu này có dạng nhân: mỗi tọa độ $w_{i}$ được nhân với
+thừa số $e^{-\lambda^{*}a_{i}}$, do đó tính dương của các tọa độ được
+bảo toàn tự động, tức $\overleftarrow{\Pi}^{g}_{H}(w) \in
+\mathbb{R}^{n}_{>0}$ với mọi $w \in \mathbb{R}^{n}_{>0}$, mà không cần
+áp đặt thêm ràng buộc tường minh.
+
+\begin{nhanxet}\label{rem:entropy}
+Hàm sinh entropy không thỏa mãn bất đẳng thức kẹp toàn cục~\eqref{eq:sandwich}
+do $\operatorname{dom}g = \mathbb{R}^{n}_{>0} \subsetneq U$. Tuy nhiên, nếu
+$\mathcal{S} \subseteq \operatorname{int}(\operatorname{dom}g)$ và các điểm
+khởi tạo $u^{0}, u^{1}$ nằm trong vùng sublevel bị chặn của
+$D_{g}(u^{\dagger}, \cdot)$, thì tính đơn điệu Fejér Bregman
+(Bước~1 của Định lý~\ref{thm:weak}) giữ toàn bộ dãy lặp trong miền đó,
+và tất cả các kết quả hội tụ vẫn đúng với các hằng số $\sigma_{B}$,
+$L_{B}$ cục bộ thay cho $\sigma$, $L$~(\cite{BBC03, ReichSabach10}).
+\end{nhanxet}
+
+
+Tóm lại, chương này đã trình bày ba thuật toán chiếu siêu phẳng có quán tính sử dụng độ phân kỳ Bregman cho bài toán chấp nhận tách phi tuyến với nhiều tập đầu ra. Các kết quả hội tụ của các thuật toán đã được thiết lập, trong đó hai thuật toán đầu đạt hội tụ yếu, còn thuật toán Bregman--Halpern đạt hội tụ mạnh. Bên cạnh đó, các trường hợp đặc biệt của hàm sinh cũng được khảo sát, qua đó cho thấy trường hợp Euclid có thể được xem như một trường hợp riêng trong cách tiếp cận dựa trên độ phân kỳ Bregman. Những kết quả lý thuyết này sẽ là cơ sở cho việc xây dựng các ví dụ số nhằm minh họa hiệu quả tính toán và đặc điểm của các thuật toán trong Chương~\ref{chapter:thucnghiem}.
+
+\end{document}

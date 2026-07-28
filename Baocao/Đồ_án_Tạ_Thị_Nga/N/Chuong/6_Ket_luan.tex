@@ -1,0 +1,24 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\section*{Kết luận}
+Đồ án đã nghiên cứu và trình bày phương pháp chiếu siêu phẳng có quán tính với độ phân kỳ Bregman để giải bài toán chấp nhận tách phi tuyến đa tập đầu ra (NSFP-MOS), với các kết quả đạt được như sau:
+\begin{itemize}
+    \item \textbf{Nghiên cứu bài toán NSFP-MOS}, tức lớp bài toán chấp nhận tách phi tuyến với nhiều tập đầu ra. Trình bày các khái niệm nền tảng về giải tích lồi, nón dương, tính free disposal, độ phân kỳ Bregman và phép chiếu Bregman.
+
+    \item \textbf{Trình bày ba thuật toán} gồm: thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman, thuật toán nới lỏng và thuật toán chiếu siêu phẳng có quán tính kết hợp kỹ thuật Halpern. Cả ba thuật toán kết hợp các kỹ thuật quán tính, tự thích nghi và chiếu siêu phẳng, đồng thời tổng quát hóa các thuật toán trong \cite{thang2025hyperplane} bằng cách thay thế khoảng cách Euclid ở không gian đầu vào bằng độ phân kỳ Bregman.
+
+    \item \textbf{Chứng minh sự hội tụ} yếu của Thuật toán~\ref{alg:biHPM} (Định lý~\ref{thm:weak}) và Thuật toán~\ref{alg:brihpm} (Định lý~\ref{thm:relaxed2}), cùng với sự hội tụ mạnh của Thuật toán~\ref{alg:bhhpm} (Định lý~\ref{thm:strong2}).
+
+    \item \textbf{Thực nghiệm số} trên bài toán NSFP-MOS tổng hợp với ba lựa chọn hàm sinh, kiểm chứng sự hội tụ của cả ba thuật toán, khảo sát ảnh hưởng của các tham số chính (số điều kiện, tham số quán tính, tham số Halpern, kích thước bài toán) đến tốc độ hội tụ.
+
+    \item \textbf{Ứng dụng các thuật toán vào các bài toán học máy thực tiễn}: phân loại bằng máy vectơ hỗ trợ (SVM) theo cả tiếp cận tuyến tính và phi tuyến, hồi quy logistic thưa và phục hồi tín hiệu thưa không âm. 
+\end{itemize}
+
+\section*{Hướng phát triển}
+Trong tương lai, hướng nghiên cứu của đồ án có thể được tiếp tục triển khai và mở rộng qua các khía cạnh sau:
+\begin{itemize}
+    \item Nghiên cứu các lựa chọn hàm sinh khác (ví dụ hàm sinh Tsallis, $\beta$-divergence) phù hợp với các cấu trúc bài toán đặc thù trong xử lý ảnh hoặc học sâu.
+    \item Tiếp tục mở rộng các kết quả của đồ án sang không gian Hilbert vô hạn chiều nhằm tăng khả năng áp dụng đối với các bài toán có cấu trúc phức tạp hơn.
+    \item Mở rộng thực nghiệm trên các bài toán học máy quy mô lớn và có tính phi tuyến nhằm đánh giá hiệu quả của phương pháp.
+\end{itemize}
+\end{document}

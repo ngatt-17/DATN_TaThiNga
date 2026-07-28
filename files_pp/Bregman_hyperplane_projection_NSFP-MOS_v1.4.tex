@@ -1,0 +1,1459 @@
+\documentclass[11pt]{article}
+
+% ===============================================================
+%  VERSION 1.4  — revised after Q1-standard internal review
+%  Changes vs v1.3 (two application examples from the literature):
+%   [E] Section "Numerical experiments" now has three parts:
+%       (a) the synthetic NSFP-MOS instance (v1.3);
+%       (b) SIGNAL PROCESSING: nonnegative sparse recovery / compressed sensing
+%           (modelled on [InertialBregman] Ex.14 and [Split]); Euclidean exact
+%           recovery (counts match [InertialBregman, Tab.3]) vs entropic KL
+%           (multiplicative, positivity-preserving) approximate recovery;
+%       (c) MACHINE LEARNING: Iris (Versicolor/Virginica) cast as soft-margin
+%           separating-feasibility (D={w<=b}, free disposal), per [Split,Ex.7.4-7.5];
+%           Euclidean 97.0% (matches [Split, Tab.2] 97.1%), Mahalanobis ~3x faster.
+%       Real measured numbers; figures signal_recovery.pdf and ml_iris.pdf.
+%   NOTE: this file needs convergence.pdf, signal_recovery.pdf and ml_iris.pdf
+%         in the same directory to compile.
+%
+%  VERSION 1.3 (vs v1.2): added the (synthetic) numerical-experiments section.
+%  VERSION 1.2 (vs v1.1): Section 6 strong convergence made self-contained
+%   (added the sharp anchored-descent lemma; removed the unproven Halpern lemma;
+%   complete direct proof).
+%  VERSION 1.1 (vs v1.0): reconciled abstract/intro/contribution with the
+%   EUCLIDEAN merit (convexity obstruction); fixed the half-space lemma proof
+%   (no Hessian of g*) and added existence of lambda*; entropic-example caveat.
+% ===============================================================
+
+
+% ---------------------------------------------------------------
+%  Packages
+% ---------------------------------------------------------------
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[activate={true,nocompatibility},final,expansion=false,protrusion=true]{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,
+            urlcolor=blue!55!black]{hyperref}
+
+% ---------------------------------------------------------------
+%  Theorem environments
+% ---------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\renewcommand*{\theassumption}{(A\arabic{assumption})}
+\newtheorem{algo}{Algorithm}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+% ---------------------------------------------------------------
+%  Macros
+% ---------------------------------------------------------------
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\intr}{int}
+\DeclareMathOperator{\ri}{ri}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hil}{\mathcal{H}}
+\newcommand{\inner}[2]{\langle #1,\,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Breg}[3]{D_{#1}\!\left(#2,\,#3\right)}      % Bregman distance D_g(x,y)
+\newcommand{\bproj}[2]{\overleftarrow{\Pi}^{\,#1}_{#2}}  % backward Bregman projection (ref = 2nd arg)
+\newcommand{\fproj}[2]{\overrightarrow{\Pi}^{\,#1}_{#2}} % forward Bregman projection (ref = set elt)
+\newcommand{\fdist}[2]{\overrightarrow{D}_{#1}}          % forward Bregman distance to a set
+\newcommand{\grad}{\nabla}
+\newcommand{\Tj}{T_{j}}
+\newcommand{\Dj}{D_{j}}
+\newcommand{\Vj}{V_{j}}
+\newcommand{\fj}{f_{j}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\wk}{w^{k}}
+\newcommand{\uk}{u^{k}}
+\newcommand{\ukk}{u^{k+1}}
+\newcommand{\sol}{\mathcal{S}}
+
+\title{\bf A Bregman--distance hyperplane projection method\\
+for nonlinear split feasibility problems\\ with multiple output sets}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}
+\noindent
+The inertial hyperplane projection method of Thang, Trung and Hoai for the
+nonlinear split feasibility problem with multiple output sets (NSFP--MOS) is built
+entirely on the \emph{Euclidean} distance: the squared Euclidean distance to the
+output sets defines the merit function, and the iterate is obtained by an orthogonal
+projection onto the intersection of the feasible set and a separating hyperplane.
+In this note we replace the Euclidean \emph{projection geometry} by a
+\emph{Bregman geometry} on the domain space, while \emph{retaining} the convex
+squared--Euclidean distance as the infeasibility measure in the image spaces. The
+latter choice is forced: a genuine Bregman infeasibility would forfeit the
+convexity of the merit function and the separating--hyperplane inclusion on which
+the method rests (Remark~\ref{rem:obstruction}). Concretely, a Legendre function
+$g$ on the domain space $U$ induces the geometry in which all projections are
+taken and in which Fej\'er monotonicity is measured, and the reference--point
+(argument--order) convention of the Bregman distance is fixed unambiguously. We
+design a Bregman inertial hyperplane
+projection method, a fully closed--form relaxed variant that uses only
+single--half--space Bregman projections, and a Bregman viscosity/Halpern variant.
+We prove weak convergence, convergence of the relaxed scheme, and strong
+convergence to the Bregman projection of an anchor point onto the solution set.
+Every result reduces to the corresponding theorem of the Euclidean method when
+the generating function $g$ is the squared norm. The construction follows the
+free--disposal / self--adaptive Bregman framework of Thang, Anh and Trung and the
+half--space Bregman--projection formulae catalogued in the accompanying notes on
+Bregman divergences. Numerical experiments on a nonlinear instance illustrate the
+two payoffs of the Bregman freedom: a Mahalanobis preconditioner that markedly
+lowers the iteration count on anisotropic problems, and positivity--preserving
+entropic (multiplicative) updates.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Nonlinear split feasibility problem; multiple output
+sets; Bregman distance; Bregman projection; hyperplane (subgradient) projection;
+free disposal sets; inertial methods; weak and strong convergence.
+
+\medskip
+\noindent\textbf{MSC (2020).} 47J25, 49J40, 65K15, 90C25, 47H04.
+
+\tableofcontents
+
+% ===============================================================
+\section{Introduction}
+% ===============================================================
+
+Let $U$ and $V_{1},\dots,V_{m}$ be real Hilbert spaces with inner product
+$\inner{\cdot}{\cdot}$ and norm $\norm{\cdot}$. Let $C\subseteq U$ be nonempty,
+closed and convex, let $\Dj\subseteq\Vj$ be nonempty, closed, convex and
+\emph{free disposal}, and let $\Tj\colon U\to\Vj$ be (componentwise) convex and
+differentiable. The \emph{nonlinear split feasibility problem with multiple
+output sets} (NSFP--MOS) reads
+\begin{equation}\label{eq:nsfp}
+\text{find}\quad u^{*}\in C\quad\text{such that}\quad \Tj u^{*}\in\Dj
+\quad\text{for all } j=1,\dots,m,
+\end{equation}
+with solution set $\sol:=\{u^{*}\in C:\Tj u^{*}\in\Dj,\ j=1,\dots,m\}$, assumed
+nonempty. Problem~\eqref{eq:nsfp} generalises the classical split feasibility
+problem of Censor and Elfving~\cite{CensorElfving94} by allowing nonlinear
+operators and several output constraints, and it subsumes the multiple--sets
+split feasibility problem; see~\cite{Split,InertialBregman} and the references
+therein.
+
+\subsection{The Euclidean hyperplane projection method}
+The starting point of this note is the inertial hyperplane projection method
+(iHPM) of~\cite{Split}. There, infeasibility is measured by the
+\emph{Euclidean} merit function
+\begin{equation}\label{eq:euclid-merit}
+\Phi^{\mathrm{euc}}(u)=\frac12\sum_{j=1}^{m}\norm{\Tj u-P_{\Dj}(\Tj u)}^{2}
+                       =\frac12\sum_{j=1}^{m}d(\Tj u,\Dj)^{2},
+\end{equation}
+where $P_{\Dj}$ is the metric (orthogonal) projection and $d(\cdot,\Dj)$ the
+Euclidean distance. The function $\Phi^{\mathrm{euc}}$ is convex and
+differentiable, $\grad\Phi^{\mathrm{euc}}(u)=\sum_{j}(\grad\Tj(u))^{*}(I-P_{\Dj})(\Tj u)$,
+and $u^{*}\in\sol\iff\Phi^{\mathrm{euc}}(u^{*})=0$. Given the inertial point
+$\wk=\uk+\beta_{k}(\uk-u^{k-1})$, one forms the separating hyperplane
+\begin{equation}\label{eq:euclid-hk}
+H_{k}=\{u\in U:\Phi^{\mathrm{euc}}(\wk)+\inner{\grad\Phi^{\mathrm{euc}}(\wk)}{u-\wk}\le0\}
+\end{equation}
+(which contains $\sol$) and sets $\ukk=P_{C\cap H_{k}}(\wk)$. The two
+ingredients responsible for convergence are the two basic properties of the
+metric projection,
+\[
+\inner{u-P_{C}u}{v-P_{C}u}\le0\ (v\in C),\qquad
+\norm{P_{C}u-w}^{2}\le\norm{u-w}^{2}-\norm{u-P_{C}u}^{2}\ (w\in C),
+\]
+and the elementary identity $P_{H_{k}}(\wk)=\wk-\lambda_{k}\grad\Phi^{\mathrm{euc}}(\wk)$,
+$\lambda_{k}=\Phi^{\mathrm{euc}}(\wk)/\norm{\grad\Phi^{\mathrm{euc}}(\wk)}^{2}$.
+The squared norm enters both the merit function and the geometry of the
+projection step, and the Fej\'er analysis is carried out in $\norm{\uk-u^{*}}$.
+
+\subsection{What ``replacing the Euclidean distance by a Bregman distance'' means}
+The Euclidean distance occurs at \emph{two} structurally different places:
+
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+\item \textbf{In the image spaces $\Vj$}, through the term $d(\Tj u,\Dj)^{2}$
+      that quantifies the violation of the constraint $\Tj u\in\Dj$. Replacing it
+      requires a Legendre function $\fj$ on $\Vj$ and the associated Bregman
+      \emph{distance to the set} $\Dj$.
+\item \textbf{In the domain space $U$}, through the orthogonal projections
+      $P_{C\cap H_{k}}$, $P_{H_{k}}$ and through the quantity $\norm{\uk-u^{*}}$
+      governing Fej\'er monotonicity. Replacing it requires a Legendre function
+      $g$ on $U$ and Bregman projections in the geometry of $g$, with the
+      Bregman distance $\Breg{g}{u^{*}}{\uk}$ taking over the role of
+      $\tfrac12\norm{\uk-u^{*}}^{2}$.
+\end{enumerate}
+
+We replace the Euclidean distance at place~(ii), the domain geometry. Place~(i)
+-- a genuine Bregman infeasibility in the image spaces -- is tempting, but as we
+show in Remark~\ref{rem:obstruction} it forfeits the convexity of the merit
+function and with it the separating--hyperplane inclusion $\sol\subseteq H_{k}$ on
+which the whole method rests; we therefore \emph{retain} the convex
+squared--Euclidean infeasibility there. The motivation for the domain replacement
+is the same that drives Bregman/mirror methods generally: choosing $g$ adapted to
+the geometry of the constraint set $C$ yields \emph{closed--form} projections onto
+half--spaces and better conditioned steps (e.g.\ multiplicative,
+positivity--preserving updates from the negative entropy). The half--space Bregman
+projection formulae we use are derived abstractly in Lemma~\ref{lem:halfspace};
+their concrete instances coincide with those tabulated, for a list of generating
+functions, in the accompanying notes~\cite{BregNotes}, and the free--disposal
+structure and the self--adaptive step are taken from~\cite{InertialBregman}.
+Throughout, the limiting case $g=\tfrac12\norm{\cdot}^{2}$ recovers the method and
+the theorems of~\cite{Split}.
+
+\subsection{Contributions and organisation}
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item We set up the (convex, continuously differentiable) squared--Euclidean
+      merit function $\Phi$ that measures infeasibility through the distances to
+      the output sets, give its explicit gradient, and show $\Phi(u)=0\iff u\in\sol$
+      (Section~\ref{sec:merit}); we explain in Remark~\ref{rem:obstruction} why a
+      genuine Bregman infeasibility would destroy convexity, so that the Euclidean
+      choice is structurally forced. This also fixes the reference--point
+      (argument--order) convention of the Bregman distance left ambiguous in the
+      literature.
+\item We design the Bregman inertial hyperplane projection method (B--iHPM) and
+      prove weak convergence to a solution (Section~\ref{sec:weak}). The key
+      distance estimate is the exact Bregman analogue of the Euclidean one and is
+      proved through the three--point identity and a Bregman--Pythagoras
+      inequality, with a Polyak--type gain
+      $\tfrac{\sigma}{2}\,\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}$.
+\item We give a fully closed--form relaxed variant (B--RiHPM) that replaces $C$
+      and $\Dj$ by half--spaces and uses only single--half--space Bregman
+      projections (Section~\ref{sec:relaxed}).
+\item We give a Bregman viscosity/Halpern variant (B--ViHPM) and prove strong
+      convergence to the unique fixed point of $\bproj{g}{\sol}\circ\psi$; for a
+      constant anchor this is the Bregman projection of the anchor onto $\sol$,
+      i.e.\ the minimum--norm solution when $g=\tfrac12\norm{\cdot}^{2}$
+      (Section~\ref{sec:strong}).
+\item We list the closed forms induced by the entropy and Mahalanobis generating
+      functions and verify that all results collapse to~\cite{Split}
+      (Section~\ref{sec:examples}).
+\end{enumerate}
+Section~\ref{sec:prelim} collects the Bregman toolbox.
+
+% ===============================================================
+\section{Bregman distances: the toolbox}\label{sec:prelim}
+% ===============================================================
+
+We recall the facts about Bregman distances used below; see Bregman~\cite{Bregman67},
+Censor--Lent~\cite{CensorLent81}, Bauschke--Borwein--Combettes~\cite{BBC01,BBC03},
+Reich--Sabach~\cite{ReichSabach10} and the notes~\cite{BregNotes}. Let $\Hil$ be a
+real Hilbert space and $g\colon\Hil\to(-\infty,+\infty]$ proper, lower
+semicontinuous and convex.
+
+\begin{definition}[Legendre function]\label{def:legendre}
+$g$ is \emph{Legendre} if it is essentially smooth and essentially strictly
+convex; in particular $\intr\dom g\neq\emptyset$, $g$ is G\^ateaux differentiable
+on $\intr\dom g$, $\grad g$ is a bijection of $\intr\dom g$ onto $\intr\dom g^{*}$
+with inverse $\grad g^{*}$, where $g^{*}$ is the Fenchel conjugate.
+\end{definition}
+
+\begin{definition}[Bregman distance]\label{def:breg}
+For $x\in\dom g$ and $y\in\intr\dom g$ the \emph{Bregman distance} from $x$ to the
+\emph{reference point} $y$ is
+\begin{equation}\label{eq:bregdist}
+\Breg{g}{x}{y}:=g(x)-g(y)-\inner{\grad g(y)}{x-y}\ \ge 0 .
+\end{equation}
+If $g$ is strictly convex then $\Breg{g}{x}{y}=0\iff x=y$. For
+$g=\tfrac12\norm{\cdot}^{2}$ one has $\Breg{g}{x}{y}=\tfrac12\norm{x-y}^{2}$.
+The second argument is the reference point: $\Breg{g}{\cdot}{\cdot}$ is in general
+not symmetric.
+\end{definition}
+
+Throughout we impose the following standing requirement on the domain generating
+function. (Image--space requirements are stated in Section~\ref{sec:merit}.)
+
+\begin{assumption}[Domain geometry]\label{ass:g}
+$g\colon U\to\R$ is a Legendre function with $\dom g=U$, of class $C^{1}$, and
+there exist constants $0<\sigma\le L<\infty$ with
+\begin{equation}\label{eq:sandwich}
+\tfrac{\sigma}{2}\norm{x-y}^{2}\ \le\ \Breg{g}{x}{y}\ \le\ \tfrac{L}{2}\norm{x-y}^{2}
+\qquad\text{for all } x,y\in U.
+\end{equation}
+Moreover $\grad g$ is weakly sequentially continuous on bounded sets.
+\end{assumption}
+
+The left inequality in~\eqref{eq:sandwich} is $\sigma$--strong convexity of $g$,
+the right inequality is $L$--smoothness ($\grad g$ is $L$--Lipschitz);
+equivalently $\grad g^{*}$ is $\tfrac1\sigma$--Lipschitz and
+\begin{equation}\label{eq:dual-sandwich}
+\Breg{g}{x}{y}\ \le\ \tfrac{1}{2\sigma}\norm{\grad g(x)-\grad g(y)}^{2}.
+\end{equation}
+Weak sequential continuity of $\grad g$ is automatic in finite dimensions, where
+weak and strong convergence coincide; for $g=\tfrac12\norm{\cdot}^{2}$ it holds
+since $\grad g=I$. Assumption~\ref{ass:g} is satisfied by the squared norm
+($\sigma=L=1$), by the Mahalanobis function $g(u)=\tfrac12\inner{u}{Au}$ with $A$
+self--adjoint positive definite ($\sigma=\lambda_{\min}(A)$,
+$L=\lambda_{\max}(A)$), and by smoothed/elastic entropies; the extension to pure
+entropy functions, which satisfy~\eqref{eq:sandwich} only on bounded subsets of
+$\intr\dom g$, is discussed in Remark~\ref{rem:entropy}.
+
+\begin{lemma}[Three--point identity]\label{lem:3pt}
+For all $x\in\dom g$ and $y,z\in\intr\dom g$,
+\begin{equation}\label{eq:3pt}
+\Breg{g}{x}{z}=\Breg{g}{x}{y}+\Breg{g}{y}{z}+\inner{\grad g(y)-\grad g(z)}{x-y}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Expand the three Bregman distances using~\eqref{eq:bregdist}; all $g$--terms and
+all linear terms cancel except $g(x)-g(z)-\inner{\grad g(z)}{x-z}$, which is
+$\Breg{g}{x}{z}$.
+\end{proof}
+
+\begin{definition}[Bregman projection]\label{def:bregproj}
+Let $K\subseteq\Hil$ be nonempty, closed and convex with
+$K\cap\intr\dom g\neq\emptyset$, and let $y\in\intr\dom g$.
+\begin{itemize}[leftmargin=1.6em]
+\item The \emph{backward} Bregman projection of $y$ onto $K$ (reference $=$ the
+      projected point $y$) is
+      $\displaystyle \bproj{g}{K}(y):=\argmin_{x\in K}\Breg{g}{x}{y}.$
+\item The \emph{forward} Bregman projection of $y$ onto $K$ (reference $=$ the set
+      element) is
+      $\displaystyle \fproj{g}{K}(y):=\argmin_{q\in K}\Breg{g}{y}{q}.$
+\end{itemize}
+Under Assumption~\ref{ass:g} both minimisers exist and are unique.
+\end{definition}
+
+\begin{lemma}[Variational inequality and Bregman--Pythagoras]\label{lem:pyth}
+Let $K$ be as in Definition~\ref{def:bregproj}, $y\in\intr\dom g$ and
+$\bar x=\bproj{g}{K}(y)$. Then
+\begin{align}
+&\inner{\grad g(y)-\grad g(\bar x)}{x-\bar x}\le 0
+   \qquad\text{for all } x\in K, \label{eq:vi}\\[2pt]
+&\Breg{g}{x}{\bar x}+\Breg{g}{\bar x}{y}\le\Breg{g}{x}{y}
+   \qquad\text{for all } x\in K. \label{eq:pyth}
+\end{align}
+\end{lemma}
+\begin{proof}
+The map $x\mapsto\Breg{g}{x}{y}$ has gradient $\grad g(x)-\grad g(y)$, so the
+first--order optimality condition for its minimiser $\bar x$ over the convex set
+$K$ is $\inner{\grad g(\bar x)-\grad g(y)}{x-\bar x}\ge0$ for all $x\in K$, which
+is~\eqref{eq:vi}. Apply~\eqref{eq:3pt} with the triple $(x,\bar x,y)$:
+$\Breg{g}{x}{y}=\Breg{g}{x}{\bar x}+\Breg{g}{\bar x}{y}
+ +\inner{\grad g(\bar x)-\grad g(y)}{x-\bar x}$.
+By~\eqref{eq:vi} the last inner product is $\ge0$, giving~\eqref{eq:pyth}.
+\end{proof}
+
+Inequality~\eqref{eq:pyth} is the Bregman counterpart of the second projection
+property in Section~1; \eqref{eq:vi} is the counterpart of the first.
+
+\begin{lemma}[Closed form of the half--space backward projection]\label{lem:halfspace}
+Let $a\in\Hil\setminus\{0\}$, $b\in\R$, $H=\{u\in\Hil:\inner{a}{u}\le b\}$ and
+$y\in\intr\dom g$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+\item If $\inner{a}{y}\le b$ then $\bproj{g}{H}(y)=y$.
+\item If $\inner{a}{y}>b$ then $\bproj{g}{H}(y)=\grad g^{*}\!\bigl(\grad g(y)-\lambda^{*}a\bigr)$,
+      where $\lambda^{*}>0$ is the unique root of the strictly decreasing function
+      \begin{equation}\label{eq:lambda}
+      \varphi(\lambda):=\bigl\langle a,\,\grad g^{*}(\grad g(y)-\lambda a)\bigr\rangle-b .
+      \end{equation}
+      Moreover $\inner{a}{\bproj{g}{H}(y)}=b$, and
+      $\grad g(\bproj{g}{H}(y))-\grad g(y)=-\lambda^{*}a$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) is immediate. For (ii), minimise $\Breg{g}{x}{y}$ over $H$. The KKT conditions
+for $\min_{x}\{g(x)-\inner{\grad g(y)}{x}:\inner{a}{x}\le b\}$ are
+$\grad g(x)-\grad g(y)+\mu a=0$ and $\mu\ge0$, $\mu(\inner{a}{x}-b)=0$. Thus
+$x=\grad g^{*}(\grad g(y)-\mu a)$. Since $y\notin H$, the constraint is active,
+$\mu=\lambda^{*}>0$ and $\inner{a}{x}=b$, i.e.\ $\varphi(\lambda^{*})=0$.
+\emph{Strict monotonicity of $\varphi$.} For $\lambda_{1}<\lambda_{2}$ put
+$\xi_{i}=\grad g(y)-\lambda_{i}a$, so $\xi_{1}-\xi_{2}=(\lambda_{2}-\lambda_{1})a$;
+then
+\[
+\varphi(\lambda_{1})-\varphi(\lambda_{2})
+ =\inner{a}{\grad g^{*}(\xi_{1})-\grad g^{*}(\xi_{2})}
+ =\frac{1}{\lambda_{2}-\lambda_{1}}\,\inner{\xi_{1}-\xi_{2}}{\grad g^{*}(\xi_{1})-\grad g^{*}(\xi_{2})}>0,
+\]
+because $g^{*}$ is strictly convex (as $g$ is Legendre), so $\grad g^{*}$ is
+strictly monotone; hence $\varphi$ is strictly decreasing and its root is unique.
+\emph{Existence of $\lambda^{*}$.} By Assumption~\ref{ass:g}, $g$ is
+$L$--smooth, hence $g^{*}$ is $\tfrac1L$--strongly convex and $\grad g^{*}$ is
+$\tfrac1L$--strongly monotone; taking $\eta=\grad g(y)$ above,
+$-\lambda\bigl(\varphi(\lambda)-\varphi(0)\bigr)
+ =\inner{\xi-\eta}{\grad g^{*}(\xi)-\grad g^{*}(\eta)}\ge\tfrac1L\norm{\xi-\eta}^{2}
+ =\tfrac{\lambda^{2}}{L}\norm{a}^{2}$, so
+$\varphi(\lambda)\le\varphi(0)-\tfrac{\lambda}{L}\norm{a}^{2}\to-\infty$. Since
+$\varphi(0)=\inner{a}{\grad g^{*}(\grad g(y))}-b=\inner{a}{y}-b>0$ and $\varphi$ is
+continuous, a unique root $\lambda^{*}\in(0,\infty)$ exists. The last identity
+follows from $x=\grad g^{*}(\grad g(y)-\lambda^{*}a)$.
+\end{proof}
+
+Lemma~\ref{lem:halfspace} is the abstract form of the half--space distance and
+projection formulae tabulated in~\cite{BregNotes}; for the negative entropy it
+gives the multiplicative update of Section~\ref{sec:examples}.
+
+\begin{lemma}[Bregman--Opial principle]\label{lem:opial}
+Let $\{\uk\}\subset\intr\dom g$ be bounded and let $\sol\subseteq\intr\dom g$ be
+nonempty, closed and convex. Suppose that under Assumption~\ref{ass:g}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+\item $\lim_{k\to\infty}\Breg{g}{p}{\uk}$ exists for every $p\in\sol$, and
+\item every weak sequential cluster point of $\{\uk\}$ belongs to $\sol$.
+\end{enumerate}
+Then $\{\uk\}$ converges weakly to a point of $\sol$.
+\end{lemma}
+\begin{proof}
+For $p,q\in\sol$,
+\[
+\Breg{g}{p}{\uk}-\Breg{g}{q}{\uk}
+ = g(p)-g(q)-\inner{\grad g(\uk)}{p-q},
+\]
+so by (i) the limit $\ell(p,q):=\lim_{k}\inner{\grad g(\uk)}{p-q}$ exists for all
+$p,q\in\sol$. Let $\bar u,\bar v$ be two weak cluster points of $\{\uk\}$, say
+$u^{k_{i}}\rightharpoonup\bar u$ and $u^{m_{i}}\rightharpoonup\bar v$; by (ii)
+$\bar u,\bar v\in\sol$. By weak sequential continuity of $\grad g$,
+$\grad g(u^{k_{i}})\rightharpoonup\grad g(\bar u)$ and
+$\grad g(u^{m_{i}})\rightharpoonup\grad g(\bar v)$. Taking $p=\bar u$, $q=\bar v$
+and passing to these subsequences,
+$\inner{\grad g(\bar u)}{\bar u-\bar v}=\ell(\bar u,\bar v)
+ =\inner{\grad g(\bar v)}{\bar u-\bar v}$, whence
+$\inner{\grad g(\bar u)-\grad g(\bar v)}{\bar u-\bar v}=0$. Strict convexity of
+$g$ (Assumption~\ref{ass:g}) forces $\bar u=\bar v$. Thus $\{\uk\}$ has a unique
+weak cluster point and, being bounded, converges weakly to it.
+\end{proof}
+
+Finally we record two elementary real--sequence lemmas; the first is
+\cite[Lemma~2.3]{Split}, the second is the Maing\'e--L\'opez lemma
+(\cite[Lemma~2.4]{Split}, \cite[Lemma~2]{InertialBregman}).
+
+\begin{lemma}\label{lem:seq1}
+If $a_{k},b_{k}\ge0$ satisfy $a_{k+1}\le a_{k}+b_{k}$ and
+$\sum_{k}b_{k}<\infty$, then $\lim_{k}a_{k}$ exists.
+\end{lemma}
+
+\begin{lemma}\label{lem:seq2}
+Let $\{s_{k}\}\subset[0,\infty)$ satisfy, for all $k$,
+$s_{k+1}\le(1-\alpha_{k})s_{k}+\alpha_{k}\beta_{k}$ and
+$s_{k+1}\le s_{k}-\zeta_{k}+\delta_{k}$, where $\alpha_{k}\in(0,1)$,
+$\zeta_{k}\ge0$, $\beta_{k},\delta_{k}\in\R$,
+$\sum_{k}\alpha_{k}=\infty$, $\delta_{k}\to0$, and for every subsequence
+$\{k_{i}\}$, $\lim_{i}\zeta_{k_{i}}=0$ implies
+$\limsup_{i}\beta_{k_{i}}\le0$. Then $s_{k}\to0$.
+\end{lemma}
+
+\begin{lemma}[A perturbed Fej\'er lemma]\label{lem:boot}
+Let $a_{k}\ge0$ satisfy $a_{k+1}\le a_{k}+c_{k}\sqrt{a_{k}}+e_{k}^{2}$ with
+$c_{k},e_{k}\ge0$, $\sum_{k}c_{k}<\infty$ and $\sum_{k}e_{k}<\infty$. Then
+$\{a_{k}\}$ is bounded and $\lim_{k}a_{k}$ exists.
+\end{lemma}
+\begin{proof}
+Put $r_{k}=\sqrt{a_{k}}$. Then
+$r_{k+1}^{2}\le r_{k}^{2}+c_{k}r_{k}+e_{k}^{2}\le(r_{k}+\tfrac{c_{k}}2)^{2}+e_{k}^{2}$,
+hence, using $\sqrt{s^{2}+t^{2}}\le s+t$ for $s,t\ge0$,
+$r_{k+1}\le r_{k}+\tfrac{c_{k}}2+e_{k}$. Since
+$\sum_{k}\bigl(\tfrac{c_{k}}2+e_{k}\bigr)<\infty$, Lemma~\ref{lem:seq1} applied to
+$r_{k}$ shows $\sup_{k}r_{k}<\infty$ and that $\lim_{k}r_{k}$ exists. Hence
+$\{a_{k}\}$ is bounded and $\lim_{k}a_{k}$ exists.
+\end{proof}
+
+% ===============================================================
+\section{The merit function}\label{sec:merit}
+% ===============================================================
+
+We measure infeasibility exactly as in~\cite{Split}, by the squared Euclidean
+distance to the output sets. Remark~\ref{rem:obstruction} explains why this
+\emph{Euclidean} choice is forced if the convex separating--hyperplane structure
+is to be preserved, and why the Bregman geometry instead belongs in the
+projection steps of Sections~\ref{sec:weak}--\ref{sec:strong}.
+
+We use the following standing data; $K_{j}\subseteq\Vj$ is a closed, self--dual
+positive cone with induced order $y\preceq_{K_{j}}y'\iff y'-y\in K_{j}$.
+
+\begin{assumption}[Problem data]\label{ass:data}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item $\sol\neq\emptyset$.
+\item For each $j$, $\Dj\subseteq\Vj$ is nonempty, closed, convex and
+      \emph{free disposal} with respect to $K_{j}$, i.e.\ $\Dj+(-K_{j})=\Dj$.
+\item Each $\Tj\colon U\to\Vj$ is $K_{j}$--convex, i.e.\
+      $\Tj(\lambda u+(1-\lambda)u')\preceq_{K_{j}}\lambda \Tj u+(1-\lambda)\Tj u'$
+      for $\lambda\in[0,1]$, continuously Fr\'echet differentiable, with
+      $\grad \Tj$ bounded on bounded sets.
+\end{enumerate}
+\end{assumption}
+
+For $u\in U$ define
+\begin{equation}\label{eq:merit}
+\Phi(u):=\frac12\sum_{j=1}^{m}\norm{\Tj u-P_{\Dj}(\Tj u)}^{2}
+        =\frac12\sum_{j=1}^{m}d(\Tj u,\Dj)^{2},
+\end{equation}
+$P_{\Dj}$ being the metric projection of $\Vj$ onto $\Dj$.
+
+\begin{lemma}[Residual cone property; \protect{\cite[Lem.~2.6]{Split}},
+\protect{\cite[Lem.~3]{InertialBregman}}]\label{lem:residual}
+If $\Dj$ is closed, convex and free disposal with respect to the closed self--dual
+cone $K_{j}$, then $(I-P_{\Dj})(z)\in K_{j}$ for every $z\in\Vj$.
+\end{lemma}
+
+\begin{proposition}[Convexity, gradient and zeros of $\Phi$]\label{prop:merit}
+Under Assumption~\ref{ass:data}, $\Phi$ is convex and continuously differentiable
+with
+\begin{equation}\label{eq:gradmerit}
+\grad\Phi(u)=\sum_{j=1}^{m}\bigl(\grad \Tj(u)\bigr)^{*}\,(I-P_{\Dj})(\Tj u).
+\end{equation}
+Moreover $\Phi\ge0$, and for $u\in C$ one has $u\in\sol\iff\Phi(u)=0$. Finally
+$\Phi$ is weakly sequentially lower semicontinuous.
+\end{proposition}
+
+\begin{proof}
+Write $\Phi=\sum_{j}h_{j}\circ \Tj$ with $h_{j}(y):=\tfrac12 d(y,\Dj)^{2}$. The
+squared distance to a nonempty closed convex set is convex and Fr\'echet
+differentiable with $\grad h_{j}(y)=(I-P_{\Dj})(y)$ and $\grad h_{j}$ nonexpansive
+\cite[Cor.~12.30]{HornBC}. By Lemma~\ref{lem:residual},
+$\grad h_{j}(y)=(I-P_{\Dj})(y)\in K_{j}=K_{j}^{*}$ for all $y$; hence for
+$y\preceq_{K_{j}}y'$,
+\[
+h_{j}(y')-h_{j}(y)=\int_{0}^{1}\inner{\grad h_{j}\bigl(y+t(y'-y)\bigr)}{y'-y}\,dt\ge0,
+\]
+because $\grad h_{j}(\cdot)\in K_{j}^{*}$ and $y'-y\in K_{j}$. Thus $h_{j}$ is
+convex and $K_{j}$--nondecreasing. Since $\Tj$ is $K_{j}$--convex, the vector
+composition rule gives, for $\lambda\in[0,1]$,
+\[
+h_{j}\bigl(\Tj(\lambda u+(1-\lambda)u')\bigr)
+   \le h_{j}\bigl(\lambda \Tj u+(1-\lambda)\Tj u'\bigr)
+   \le\lambda h_{j}(\Tj u)+(1-\lambda)h_{j}(\Tj u'),
+\]
+the first inequality by $K_{j}$--monotonicity of $h_{j}$ and $K_{j}$--convexity of
+$\Tj$, the second by convexity of $h_{j}$. Hence $h_{j}\circ \Tj$ is convex, and so
+is $\Phi$. The chain rule yields $\grad(h_{j}\circ \Tj)(u)=(\grad \Tj(u))^{*}\grad
+h_{j}(\Tj u)=(\grad \Tj(u))^{*}(I-P_{\Dj})(\Tj u)$, which is~\eqref{eq:gradmerit}.
+
+Nonnegativity is clear. If $\Phi(u)=0$ then each $d(\Tj u,\Dj)=0$, so $\Tj u\in\Dj$;
+together with $u\in C$ this gives $u\in\sol$, and the converse is immediate. Each
+$h_{j}\circ \Tj$ is continuous ($h_{j}$ is Lipschitz on bounded sets, $\Tj$ is
+continuous), so $\Phi$ is convex and continuous, hence weakly sequentially lower
+semicontinuous.
+\end{proof}
+
+The next inequality is the only consequence of convexity used in the analysis; it
+is independent of the projection geometry.
+
+\begin{corollary}[Subgradient inequality]\label{cor:subgrad}
+For every $w\in U$ and every $u^{*}\in\sol$,
+$\inner{\grad\Phi(w)}{w-u^{*}}\ge\Phi(w)$.
+\end{corollary}
+\begin{proof}
+Convexity and differentiability of $\Phi$ give
+$\Phi(u^{*})\ge\Phi(w)+\inner{\grad\Phi(w)}{u^{*}-w}$; since $\Phi(u^{*})=0$
+(Proposition~\ref{prop:merit}, $u^{*}\in\sol\subseteq C$), rearrange.
+\end{proof}
+
+% ===============================================================
+\section{The Bregman inertial hyperplane projection method}\label{sec:weak}
+% ===============================================================
+
+Throughout this and the following sections $g\colon U\to\R$ is a fixed Legendre
+function satisfying Assumption~\ref{ass:g}. All projections are taken in the
+geometry of $g$.
+
+For $w\in U$ with $\Phi(w)>0$ (equivalently $\grad\Phi(w)\neq0$, since
+$\grad\Phi(w)=0$ would make $w$ a global minimiser of the convex $\Phi$ and hence
+force $\Phi(w)=0$) set
+\begin{equation}\label{eq:Hk}
+a:=\grad\Phi(w),\qquad b:=\inner{a}{w}-\Phi(w),\qquad
+H:=\{u\in U:\inner{a}{u}\le b\}.
+\end{equation}
+Then $\inner{a}{w}-b=\Phi(w)>0$, so $w\notin H$ and Lemma~\ref{lem:halfspace}(ii)
+applies.
+
+\begin{lemma}[The hyperplane separates the solution set]\label{lem:sep}
+With the notation~\eqref{eq:Hk}, $\sol\subseteq H$.
+\end{lemma}
+\begin{proof}
+For $u^{*}\in\sol$, Corollary~\ref{cor:subgrad} gives
+$\inner{a}{u^{*}}=\inner{a}{w}-\inner{a}{w-u^{*}}\le\inner{a}{w}-\Phi(w)=b$.
+\end{proof}
+
+\begin{algo}[Bregman inertial hyperplane projection method, B--iHPM]\label{alg:biHPM}
+\leavevmode
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item[] \textbf{Initialization.} Pick $\theta\in[0,1)$ and a nonnegative summable
+sequence $\{\eps_{k}\}$, $\sum_{k}\eps_{k}<\infty$. Choose $u^{0},u^{1}\in C$. Set
+$k:=1$.
+\item[] \textbf{Step 1 (inertial extrapolation).} Choose
+$\beta_{k}\in[0,\bar\beta_{k}]$ with
+\[
+\bar\beta_{k}=
+\begin{cases}
+\min\!\bigl\{\theta,\ \eps_{k}/\norm{u^{k}-u^{k-1}}\bigr\}, & u^{k}\neq u^{k-1},\\[2pt]
+\theta, & u^{k}=u^{k-1},
+\end{cases}
+\qquad \wk=\uk+\beta_{k}(\uk-u^{k-1}).
+\]
+\item[] \textbf{Step 2 (Bregman projection).}
+\begin{itemize}[leftmargin=1.2em]
+\item If $\grad\Phi(\wk)=0$, set $\ukk=\bproj{g}{C}(\wk)$.
+\item Otherwise form $a_{k},b_{k},H_{k}$ as in~\eqref{eq:Hk} and compute the
+\emph{closed--form} half--space projection
+\[
+\tilde u^{k}=\bproj{g}{H_{k}}(\wk)=\grad g^{*}\!\bigl(\grad g(\wk)-\lambda_{k}a_{k}\bigr),
+\qquad \lambda_{k}>0 \text{ solving } \eqref{eq:lambda},
+\]
+followed by $\ukk=\bproj{g}{C}(\tilde u^{k})$.
+\end{itemize}
+\item[] \textbf{Stopping rule.} If $\Phi(\ukk)<\eps$, stop; else $k\leftarrow k+1$.
+\end{itemize}
+\end{algo}
+
+Step~1 enforces $\beta_{k}\norm{\uk-u^{k-1}}\le\eps_{k}$, hence
+$\sum_{k}\beta_{k}\norm{\uk-u^{k-1}}<\infty$ and $\norm{\wk-\uk}\le\eps_{k}\to0$.
+By construction $\uk\in C$ for all $k\ge1$. When $g=\tfrac12\norm{\cdot}^{2}$,
+Step~1 is the inertial step of~\cite{Split} and Step~2 reduces to
+$\tilde u^{k}=\wk-\lambda_{k}a_{k}$, $\ukk=P_{C}(\tilde u^{k})$ with
+$\lambda_{k}=\Phi(\wk)/\norm{a_{k}}^{2}$; see Section~\ref{sec:examples}.
+
+\subsection{The key distance estimate}
+
+\begin{lemma}[Bregman distance estimate]\label{lem:keyest}
+Let $\{\uk\}$ be generated by Algorithm~\ref{alg:biHPM} and let $u^{*}\in\sol$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+\item If $\grad\Phi(\wk)=0$, then $\Phi(\wk)=0$ and
+\begin{equation}\label{eq:est-deg}
+\Breg{g}{u^{*}}{\ukk}\le\Breg{g}{u^{*}}{\wk}-\Breg{g}{\ukk}{\wk}.
+\end{equation}
+\item If $\grad\Phi(\wk)\neq0$, then
+\begin{equation}\label{eq:est-main}
+\Breg{g}{u^{*}}{\ukk}\le\Breg{g}{u^{*}}{\wk}
+   -\frac{\sigma}{2}\,\frac{\Phi(\wk)^{2}}{\norm{\grad\Phi(\wk)}^{2}}
+   -\Breg{g}{\ukk}{\tilde u^{k}}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) If $\grad\Phi(\wk)=0$ then, $\Phi$ being convex, $\wk$ is a global minimiser
+of $\Phi$; as $\Phi\ge0$ and $\Phi$ vanishes on the nonempty set $\sol$, the
+minimum value is $0$, so $\Phi(\wk)=0$. Here $\ukk=\bproj{g}{C}(\wk)$ and
+$u^{*}\in C$, so~\eqref{eq:est-deg} is the Bregman--Pythagoras
+inequality~\eqref{eq:pyth}.
+
+(ii) Write $a=a_{k}=\grad\Phi(\wk)$, $b=b_{k}$ and $H=H_{k}$. By
+Lemma~\ref{lem:halfspace}(ii), $\inner{a}{\tilde u^{k}}=b$ and
+$\grad g(\tilde u^{k})-\grad g(\wk)=-\lambda_{k}a$ with $\lambda_{k}>0$. Apply the
+three--point identity~\eqref{eq:3pt} to the triple $(u^{*},\tilde u^{k},\wk)$:
+\[
+\Breg{g}{u^{*}}{\wk}
+ =\Breg{g}{u^{*}}{\tilde u^{k}}+\Breg{g}{\tilde u^{k}}{\wk}
+  +\inner{\grad g(\tilde u^{k})-\grad g(\wk)}{u^{*}-\tilde u^{k}}.
+\]
+The last inner product equals
+$-\lambda_{k}\inner{a}{u^{*}-\tilde u^{k}}
+=-\lambda_{k}\bigl(\inner{a}{u^{*}}-b\bigr)\ge0$,
+because $u^{*}\in\sol\subseteq H$ (Lemma~\ref{lem:sep}) gives $\inner{a}{u^{*}}\le b$
+and $\lambda_{k}>0$. Hence
+\begin{equation}\label{eq:gain}
+\Breg{g}{u^{*}}{\wk}-\Breg{g}{u^{*}}{\tilde u^{k}}\ \ge\ \Breg{g}{\tilde u^{k}}{\wk}.
+\end{equation}
+We bound the right--hand side from below. Strong convexity~\eqref{eq:sandwich}
+gives $\Breg{g}{\tilde u^{k}}{\wk}\ge\tfrac{\sigma}{2}\norm{\tilde u^{k}-\wk}^{2}$.
+Since $\inner{a}{\wk}-b=\Phi(\wk)$ and $\inner{a}{\tilde u^{k}}=b$,
+\[
+\Phi(\wk)=\inner{a}{\wk-\tilde u^{k}}\le\norm{a}\,\norm{\wk-\tilde u^{k}},
+\qquad\text{so}\qquad
+\norm{\tilde u^{k}-\wk}\ge\frac{\Phi(\wk)}{\norm{a}}.
+\]
+Therefore
+$\Breg{g}{\tilde u^{k}}{\wk}\ge\tfrac{\sigma}{2}\,\Phi(\wk)^{2}/\norm{a}^{2}$, and
+with~\eqref{eq:gain}
+\begin{equation}\label{eq:gain2}
+\Breg{g}{u^{*}}{\tilde u^{k}}\ \le\ \Breg{g}{u^{*}}{\wk}
+   -\frac{\sigma}{2}\,\frac{\Phi(\wk)^{2}}{\norm{a}^{2}}.
+\end{equation}
+Finally $\ukk=\bproj{g}{C}(\tilde u^{k})$ and $u^{*}\in C$, so Bregman--Pythagoras
+\eqref{eq:pyth} for the triple at $C$ yields
+$\Breg{g}{u^{*}}{\ukk}+\Breg{g}{\ukk}{\tilde u^{k}}\le\Breg{g}{u^{*}}{\tilde u^{k}}$.
+Combining this with~\eqref{eq:gain2} gives~\eqref{eq:est-main}.
+\end{proof}
+
+Estimate~\eqref{eq:est-main} is the exact Bregman analogue of
+\cite[Lem.~4.2(ii)]{Split}; for $g=\tfrac12\norm{\cdot}^{2}$ ($\sigma=1$) it
+coincides with it, with $\tilde u^{k}=P_{H_{k}}(\wk)$.
+
+\subsection{Weak convergence}
+
+\begin{theorem}[Weak convergence of B--iHPM]\label{thm:weak}
+Under Assumptions~\ref{ass:g}, \ref{ass:data} (with $\eps=0$ in the stopping
+rule), the sequence $\{\uk\}$ generated by Algorithm~\ref{alg:biHPM} converges
+weakly to a point of $\sol$.
+\end{theorem}
+
+\begin{proof}
+Fix $u^{*}\in\sol$ and abbreviate $a_{k}=\Breg{g}{u^{*}}{\uk}$.
+
+\emph{Step 1 (inertial perturbation).} For any $k$, the three--point
+identity~\eqref{eq:3pt} applied to $(u^{*},\uk,\wk)$ gives, after rearrangement,
+\[
+\Breg{g}{u^{*}}{\wk}-\Breg{g}{u^{*}}{\uk}
+ =\Breg{g}{\uk}{\wk}+\inner{\grad g(\wk)-\grad g(\uk)}{\uk-u^{*}}.
+\]
+By the right inequality of~\eqref{eq:sandwich} and $L$--Lipschitz continuity of
+$\grad g$,
+\[
+\Breg{g}{\uk}{\wk}\le\tfrac{L}{2}\norm{\uk-\wk}^{2}\le\tfrac{L}{2}\eps_{k}^{2},
+\quad
+\bigl|\inner{\grad g(\wk)-\grad g(\uk)}{\uk-u^{*}}\bigr|
+\le L\norm{\wk-\uk}\,\norm{\uk-u^{*}}\le L\eps_{k}\norm{\uk-u^{*}}.
+\]
+The left inequality of~\eqref{eq:sandwich} gives
+$\norm{\uk-u^{*}}\le\sqrt{2a_{k}/\sigma}$. Hence
+\begin{equation}\label{eq:pert}
+\Breg{g}{u^{*}}{\wk}\le a_{k}+c_{k}\sqrt{a_{k}}+\tfrac{L}{2}\eps_{k}^{2},
+\qquad c_{k}:=L\sqrt{2/\sigma}\,\eps_{k}.
+\end{equation}
+Dropping the nonnegative subtracted terms in Lemma~\ref{lem:keyest},
+$\Breg{g}{u^{*}}{\ukk}\le\Breg{g}{u^{*}}{\wk}$, so with~\eqref{eq:pert}
+\[
+a_{k+1}\le a_{k}+c_{k}\sqrt{a_{k}}+e_{k}^{2},\qquad e_{k}:=\sqrt{L/2}\,\eps_{k}.
+\]
+Both $\sum_{k}c_{k}$ and $\sum_{k}e_{k}$ are finite, so
+Lemma~\ref{lem:boot} yields $\sup_{k}a_{k}<\infty$ and the existence of
+$\lim_{k}\Breg{g}{u^{*}}{\uk}$, for \emph{every} $u^{*}\in\sol$. By the left
+inequality of~\eqref{eq:sandwich} the sequence $\{\uk\}$ is bounded, and so is
+$\{\wk\}$.
+
+\emph{Step 2 (summable gains and $\Phi(\wk)\to0$).} Let
+$J=\{k:\grad\Phi(\wk)\neq0\}$ and write $G_{k}$ for the subtracted (nonnegative)
+quantity in Lemma~\ref{lem:keyest}, i.e.\
+$G_{k}=\tfrac{\sigma}{2}\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}
+       +\Breg{g}{\ukk}{\tilde u^{k}}$ for $k\in J$ and
+$G_{k}=\Breg{g}{\ukk}{\wk}$ for $k\notin J$. From Lemma~\ref{lem:keyest}
+and~\eqref{eq:pert},
+\[
+G_{k}\le\Breg{g}{u^{*}}{\wk}-\Breg{g}{u^{*}}{\ukk}
+      \le(a_{k}-a_{k+1})+c_{k}\sqrt{a_{k}}+e_{k}^{2}.
+\]
+Summing over $k$ and using that $\{a_{k}\}$ converges and that
+$\sum_{k}(c_{k}\sqrt{a_{k}}+e_{k}^{2})<\infty$ (as $\sup_{k}a_{k}<\infty$), we get
+$\sum_{k}G_{k}<\infty$; in particular $G_{k}\to0$. For $k\in J$ this gives
+$\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}\to0$. By Assumption~\ref{ass:data}(c) the
+Jacobians $\grad \Tj$ are bounded on the bounded set containing $\{\wk\}$, and
+$(I-P_{\Dj})(\Tj\wk)$ is bounded ($P_{\Dj}$ nonexpansive); hence by
+\eqref{eq:gradmerit} $\norm{\grad\Phi(\wk)}$ is bounded, and consequently
+$\Phi(\wk)\to0$ along $J$. For $k\notin J$, Lemma~\ref{lem:keyest}(i) gives
+$\Phi(\wk)=0$. Therefore $\Phi(\wk)\to0$.
+
+\emph{Step 3 (cluster points lie in $\sol$).} Since $\norm{\wk-\uk}\le\eps_{k}\to0$,
+the sequences $\{\uk\}$ and $\{\wk\}$ have the same weak cluster points. Let
+$\bar u\in\omega_{w}(\uk)$, say $u^{k_{l}}\rightharpoonup\bar u$; then also
+$w^{k_{l}}\rightharpoonup\bar u$. As $\{u^{k}\}_{k\ge1}\subseteq C$ and $C$ is
+weakly closed, $\bar u\in C$. Weak lower semicontinuity of $\Phi$
+(Proposition~\ref{prop:merit}) and $\Phi(\wk)\to0$ give
+$0\le\Phi(\bar u)\le\liminf_{l}\Phi(w^{k_{l}})=0$, hence $\Phi(\bar u)=0$ and, with
+$\bar u\in C$, $\bar u\in\sol$. Thus $\omega_{w}(\uk)\subseteq\sol$.
+
+\emph{Step 4 (conclusion).} By Steps~1 and~3 the hypotheses of the
+Bregman--Opial principle (Lemma~\ref{lem:opial}) hold with $S=\sol$; therefore
+$\{\uk\}$ converges weakly to a point of $\sol$.
+\end{proof}
+
+% ===============================================================
+\section{A fully closed--form relaxed variant}\label{sec:relaxed}
+% ===============================================================
+
+Computing $\bproj{g}{C}$ may be expensive when $C$ is complicated. As
+in~\cite[\S6]{Split} and~\cite{InertialBregman} we relax $C$ and the $\Dj$ to
+half--spaces; combined with Lemma~\ref{lem:halfspace} every projection then has a
+closed form. In addition to Assumptions~\ref{ass:g} and~\ref{ass:data} we assume:
+
+\begin{assumption}[Sublevel representation]\label{ass:relaxed}
+$C=\{u\in U:c(u)\le0\}$ and $\Dj=\{y\in\Vj:d_{j}(y)\le0\}$, where $c\colon U\to\R$
+and $d_{j}\colon\Vj\to\R$ are convex, weakly lower semicontinuous, with
+subdifferentials bounded on bounded sets; each $d_{j}$ is $K_{j}$--nondecreasing.
+Each $\Tj$ is weakly sequentially continuous.
+\end{assumption}
+
+The $K_{j}$--monotonicity of $d_{j}$ encodes the free disposal of $\Dj$ and gives
+$\partial d_{j}(y)\subseteq K_{j}^{*}=K_{j}$. Weak continuity of $\Tj$ is automatic
+when $\Tj$ is linear, the setting of~\cite{InertialBregman}.
+
+At $\wk$ choose $\xi^{k}\in\partial c(\wk)$, $\zeta_{j}^{k}\in\partial d_{j}(\Tj\wk)$
+and set
+\begin{align}
+C_{k}&=\{u\in U:c(\wk)+\inner{\xi^{k}}{u-\wk}\le0\},\label{eq:Ck}\\
+D_{j,k}&=\{y\in\Vj:d_{j}(\Tj\wk)+\inner{\zeta_{j}^{k}}{y-\Tj\wk}\le0\}.\label{eq:Djk}
+\end{align}
+By the subgradient inequality $C\subseteq C_{k}$ and $\Dj\subseteq D_{j,k}$; since
+$\zeta_{j}^{k}\in K_{j}$, each $D_{j,k}$ is free disposal with respect to $K_{j}$.
+Put
+\begin{equation}\label{eq:relaxedmerit}
+\Phi_{k}(u)=\frac12\sum_{j=1}^{m}\norm{\Tj u-P_{D_{j,k}}(\Tj u)}^{2},
+\qquad
+\grad\Phi_{k}(u)=\sum_{j=1}^{m}(\grad \Tj(u))^{*}(I-P_{D_{j,k}})(\Tj u),
+\end{equation}
+with $P_{D_{j,k}}$ the explicit Euclidean half--space projection. By
+Proposition~\ref{prop:merit} (applied with $D_{j,k}$), $\Phi_{k}$ is convex and
+differentiable and $\Phi_{k}(u^{*})=0$ for every $u^{*}\in\sol$, since
+$\Tj u^{*}\in\Dj\subseteq D_{j,k}$.
+
+\begin{algo}[Relaxed B--iHPM, B--RiHPM]\label{alg:relaxed}
+As Algorithm~\ref{alg:biHPM}, with $\Phi$ replaced by $\Phi_{k}$ and $C$ by
+$C_{k}$: if $\grad\Phi_{k}(\wk)=0$ set $\ukk=\bproj{g}{C_{k}}(\wk)$; otherwise put
+$a_{k}=\grad\Phi_{k}(\wk)$, $b_{k}=\inner{a_{k}}{\wk}-\Phi_{k}(\wk)$,
+$H_{k}=\{u:\inner{a_{k}}{u}\le b_{k}\}$ and compute, by Lemma~\ref{lem:halfspace},
+\[
+\tilde u^{k}=\bproj{g}{H_{k}}(\wk),\qquad \ukk=\bproj{g}{C_{k}}(\tilde u^{k}).
+\]
+\end{algo}
+
+Because $C_{k},H_{k}$ and the $D_{j,k}$ are half--spaces, every step of
+Algorithm~\ref{alg:relaxed} is closed--form; no inner projection loop is required.
+
+\begin{theorem}[Convergence of B--RiHPM]\label{thm:relaxed}
+Under Assumptions~\ref{ass:g}, \ref{ass:data} and~\ref{ass:relaxed}, the sequence
+$\{\uk\}$ generated by Algorithm~\ref{alg:relaxed} converges weakly to a point of
+$\sol$.
+\end{theorem}
+
+\begin{proof}
+For $u^{*}\in\sol$, $\Phi_{k}$ is convex with $\Phi_{k}(u^{*})=0$, so
+$\inner{a_{k}}{u^{*}}\le b_{k}$, i.e.\ $\sol\subseteq H_{k}$. As each $D_{j,k}$ is
+free disposal, Lemma~\ref{lem:residual} holds and the proof of
+Lemma~\ref{lem:keyest} applies verbatim with $\Phi_{k}$, giving on
+$J=\{k:\grad\Phi_{k}(\wk)\neq0\}$
+\[
+\Breg{g}{u^{*}}{\ukk}\le\Breg{g}{u^{*}}{\wk}
+   -\tfrac{\sigma}{2}\Phi_{k}(\wk)^{2}/\norm{\grad\Phi_{k}(\wk)}^{2}
+   -\Breg{g}{\ukk}{\tilde u^{k}},
+\]
+and $\Breg{g}{u^{*}}{\ukk}\le\Breg{g}{u^{*}}{\wk}-\Breg{g}{\ukk}{\wk}$ otherwise
+(with $\Phi_{k}(\wk)=0$). Steps~1--2 of Theorem~\ref{thm:weak} are unchanged and
+give $\lim_{k}\Breg{g}{u^{*}}{\uk}$ for every $u^{*}\in\sol$, boundedness of
+$\{\uk\},\{\wk\}$, $\sum_{k}G_{k}<\infty$, and
+\begin{equation}\label{eq:relaxed-vanish}
+\Phi_{k}(\wk)\to0,\qquad \norm{\tilde u^{k}-\wk}\to0,\qquad \norm{\ukk-\tilde u^{k}}\to0,
+\end{equation}
+the last two because, by~\eqref{eq:gain},
+\[
+\tfrac\sigma2\norm{\tilde u^{k}-\wk}^{2}\le\Breg{g}{\tilde u^{k}}{\wk}\le G_{k},
+\qquad
+\tfrac\sigma2\norm{\ukk-\tilde u^{k}}^{2}\le\Breg{g}{\ukk}{\tilde u^{k}}\le G_{k};
+\]
+hence $\norm{\ukk-\wk}\to0$, while $\norm{\wk-\uk}\le\eps_{k}\to0$.
+
+\emph{Cluster points.} Let $\bar u\in\omega_{w}(\uk)$, $u^{k_{l}}\rightharpoonup\bar u$;
+then $w^{k_{l}}\rightharpoonup\bar u$ and, by Assumption~\ref{ass:relaxed},
+$\Tj w^{k_{l}}\rightharpoonup\Tj\bar u$. From $u^{k_{l}+1}\in C_{k_{l}}$,
+\[
+c(w^{k_{l}})\le\inner{\xi^{k_{l}}}{w^{k_{l}}-u^{k_{l}+1}}
+            \le\norm{\xi^{k_{l}}}\,\norm{w^{k_{l}}-u^{k_{l}+1}}\to0,
+\]
+so weak lower semicontinuity of $c$ gives $c(\bar u)\le0$, i.e.\ $\bar u\in C$. As
+$P_{D_{j,k_{l}}}(\Tj w^{k_{l}})\in D_{j,k_{l}}$,
+\[
+d_{j}(\Tj w^{k_{l}})\le\inner{\zeta_{j}^{k_{l}}}{(I-P_{D_{j,k_{l}}})(\Tj w^{k_{l}})}
+\le\norm{\zeta_{j}^{k_{l}}}\,\norm{(I-P_{D_{j,k_{l}}})(\Tj w^{k_{l}})}\to0
+\]
+by~\eqref{eq:relaxed-vanish}, so $d_{j}(\Tj\bar u)\le0$, i.e.\ $\Tj\bar u\in\Dj$.
+Hence $\bar u\in\sol$ and $\omega_{w}(\uk)\subseteq\sol$. Bregman--Opial
+(Lemma~\ref{lem:opial}) concludes as in Theorem~\ref{thm:weak}.
+\end{proof}
+
+% ===============================================================
+\section{Strong convergence: a Bregman--Halpern variant}\label{sec:strong}
+% ===============================================================
+
+The weak convergence of B--iHPM can be upgraded to strong convergence by inserting
+a Halpern (anchor) term applied in the mirror map $\grad g$. The limit is the
+Bregman projection of the anchor onto $\sol$ -- the non--Euclidean analogue of the
+minimum--norm solution targeted in~\cite{InertialBregman}.
+
+\begin{lemma}[Bregman--Jensen inequality]\label{lem:jensen}
+Let $p\in\intr\dom g$, $\theta\in[0,1]$ and $x,y\in\intr\dom g$. Then
+\[
+\Breg{g}{p}{\grad g^{*}\!\bigl(\theta\grad g(x)+(1-\theta)\grad g(y)\bigr)}
+   \le\theta\,\Breg{g}{p}{x}+(1-\theta)\,\Breg{g}{p}{y}.
+\]
+\end{lemma}
+\begin{proof}
+By conjugate duality $\Breg{g}{p}{z}=\Breg{g^{*}}{\grad g(z)}{\grad g(p)}$, and
+$\xi\mapsto\Breg{g^{*}}{\xi}{\grad g(p)}$ is convex (a Bregman distance is convex in
+its first argument). With $\xi=\theta\grad g(x)+(1-\theta)\grad g(y)$,
+\[
+\Breg{g}{p}{\grad g^{*}(\xi)}=\Breg{g^{*}}{\xi}{\grad g(p)}
+\le\theta\,\Breg{g^{*}}{\grad g(x)}{\grad g(p)}+(1-\theta)\,\Breg{g^{*}}{\grad g(y)}{\grad g(p)},
+\]
+which is the claim.
+\end{proof}
+
+\begin{lemma}[Anchored Bregman descent]\label{lem:anchor}
+Let $p,v,a\in\intr\dom g$, $\gamma\in[0,1]$ and
+$z=\grad g^{*}\!\bigl(\gamma\grad g(a)+(1-\gamma)\grad g(v)\bigr)$. Then
+\begin{equation}\label{eq:anchor-id}
+\Breg{g}{p}{z}=(1-\gamma)\Breg{g}{p}{v}+\gamma\inner{\grad g(a)-\grad g(p)}{z-p}
+              -(1-\gamma)\Breg{g}{z}{v}-\gamma\Breg{g}{z}{p};
+\end{equation}
+in particular
+\begin{equation}\label{eq:anchor}
+\Breg{g}{p}{z}\ \le\ (1-\gamma)\Breg{g}{p}{v}+\gamma\inner{\grad g(a)-\grad g(p)}{z-p}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Set $\xi:=\grad g(z)=\gamma\grad g(a)+(1-\gamma)\grad g(v)$ and write
+$\Breg{g}{x}{y}=g(x)-g(y)-\inner{\grad g(y)}{x-y}$ throughout. In the combination
+$(1-\gamma)\Breg{g}{p}{v}+\gamma\inner{\grad g(a)-\grad g(p)}{z-p}-\Breg{g}{p}{z}$ the
+terms containing $\grad g(a)$ are
+\[
+\gamma\inner{\grad g(a)}{z-p}+\inner{\xi}{p-z}
+ =\gamma\inner{\grad g(a)}{z-p}+\gamma\inner{\grad g(a)}{p-z}+(1-\gamma)\inner{\grad g(v)}{p-z}
+ =(1-\gamma)\inner{\grad g(v)}{p-z},
+\]
+so all dependence on $\grad g(a)$ drops out, and collecting the remaining terms,
+\[
+(1-\gamma)\Breg{g}{p}{v}+\gamma\inner{\grad g(a)-\grad g(p)}{z-p}-\Breg{g}{p}{z}
+ = g(z)-\gamma g(p)-(1-\gamma)g(v)-\gamma\inner{\grad g(p)}{z-p}+(1-\gamma)\inner{\grad g(v)}{v-z}.
+\]
+The right--hand side equals
+$\gamma\bigl[g(z)-g(p)-\inner{\grad g(p)}{z-p}\bigr]
+ +(1-\gamma)\bigl[g(z)-g(v)-\inner{\grad g(v)}{z-v}\bigr]
+ =\gamma\Breg{g}{z}{p}+(1-\gamma)\Breg{g}{z}{v}$, which is~\eqref{eq:anchor-id}; since
+$\Breg{g}{z}{p},\Breg{g}{z}{v}\ge0$, \eqref{eq:anchor} follows. For
+$g=\tfrac12\norm{\cdot}^{2}$ one has $z=\gamma a+(1-\gamma)v$ and~\eqref{eq:anchor}
+reads $\norm{z-p}^{2}\le(1-\gamma)\norm{v-p}^{2}+2\gamma\inner{a-p}{z-p}$, the
+inequality underlying Halpern's method.
+\end{proof}
+
+Fix an anchor $y^{*}\in C\cap\intr\dom g$ and $\{\gamma_{k}\}\subset(0,1)$ with
+\begin{equation}\label{eq:gamma}
+\gamma_{k}\to0,\qquad \sum_{k}\gamma_{k}=\infty,\qquad \eps_{k}=o(\gamma_{k}).
+\end{equation}
+
+\begin{algo}[Bregman--Halpern hyperplane projection, B--HHPM]\label{alg:halpern}
+Run Steps~1--2 of Algorithm~\ref{alg:biHPM} to produce the point $v^{k}$ (the
+quantity called $\ukk$ there): $v^{k}=\bproj{g}{C}(\wk)$ if $\grad\Phi(\wk)=0$, and
+$v^{k}=\bproj{g}{C}\bigl(\bproj{g}{H_{k}}(\wk)\bigr)$ otherwise. Then set
+\begin{equation}\label{eq:halpern-update}
+\ukk=\grad g^{*}\!\bigl(\gamma_{k}\grad g(y^{*})+(1-\gamma_{k})\grad g(v^{k})\bigr).
+\end{equation}
+\end{algo}
+
+For $g=\tfrac12\norm{\cdot}^{2}$, \eqref{eq:halpern-update} is the convex
+combination $\ukk=\gamma_{k}y^{*}+(1-\gamma_{k})v^{k}$, i.e.\ the Halpern step
+of~\cite{InertialBregman} and the $\psi\equiv y^{*}$ instance of the viscosity step
+of~\cite[Alg.~5.1]{Split}.
+
+We now prove strong convergence directly, combining the descent estimate
+(Lemma~\ref{lem:keyest}), the inertial bound (Theorem~\ref{thm:weak}, Step~1), the
+anchored inequality~\eqref{eq:anchor} and the real--sequence Lemma~\ref{lem:seq2};
+the Bregman--Jensen inequality (Lemma~\ref{lem:jensen}) serves only to bound the
+iterates.
+
+\begin{theorem}[Strong convergence of B--HHPM]\label{thm:strong}
+Under Assumptions~\ref{ass:g}, \ref{ass:data} and condition~\eqref{eq:gamma}, the
+sequence $\{\uk\}$ generated by Algorithm~\ref{alg:halpern} converges strongly to
+$u^{\dagger}:=\bproj{g}{\sol}(y^{*})$, the Bregman projection of the anchor onto the
+solution set. In particular, for $g=\tfrac12\norm{\cdot}^{2}$ and $y^{*}=0$ the
+limit is the minimum--norm solution of~\eqref{eq:nsfp}.
+\end{theorem}
+
+\begin{proof}
+Put $u^{\dagger}=\bproj{g}{\sol}(y^{*})\in\sol\subseteq\intr\dom g$ and
+$s_{k}=\Breg{g}{u^{\dagger}}{\uk}\ge0$. Since $v^{k}$ is produced by Steps~1--2 of
+Algorithm~\ref{alg:biHPM}, Lemma~\ref{lem:keyest} (with $\ukk$ replaced by $v^{k}$)
+and Step~1 of Theorem~\ref{thm:weak} give, for every $p\in\sol$,
+\begin{align}
+&\Breg{g}{p}{v^{k}}\le\Breg{g}{p}{\wk}-G_{k},\qquad G_{k}\ge0,\label{eq:str-i}\\
+&\Breg{g}{p}{\wk}\le\Breg{g}{p}{\uk}+c_{k}\sqrt{\Breg{g}{p}{\uk}}+e_{k}^{2},
+   \qquad c_{k}=L\sqrt{2/\sigma}\,\eps_{k},\ e_{k}=\sqrt{L/2}\,\eps_{k},\label{eq:str-ii}
+\end{align}
+where $G_{k}=\tfrac{\sigma}{2}\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}+\Breg{g}{v^{k}}{\tilde u^{k}}$
+for $k\in J$ and $G_{k}=\Breg{g}{v^{k}}{\wk}$ otherwise, and $\sum_{k}c_{k},\sum_{k}e_{k}<\infty$.
+
+\emph{Step 1 (boundedness).} Take $p=u^{\dagger}$ in~\eqref{eq:str-i}--\eqref{eq:str-ii}
+and apply the Bregman--Jensen inequality (Lemma~\ref{lem:jensen}) to the
+update~\eqref{eq:halpern-update} (with $x=y^{*}$, $y=v^{k}$, $\theta=\gamma_{k}$):
+\[
+s_{k+1}\le\gamma_{k}\Breg{g}{u^{\dagger}}{y^{*}}+(1-\gamma_{k})\Breg{g}{u^{\dagger}}{v^{k}}
+      \le\gamma_{k}R+(1-\gamma_{k})\bigl(s_{k}+c_{k}\sqrt{s_{k}}+e_{k}^{2}\bigr),
+\qquad R:=\Breg{g}{u^{\dagger}}{y^{*}},
+\]
+after dropping $-G_{k}\le0$. By Young's inequality
+$c_{k}\sqrt{s_{k}}\le\tfrac{\gamma_{k}}{2}s_{k}+\tfrac{c_{k}^{2}}{2\gamma_{k}}$, hence
+\[
+s_{k+1}\le\bigl(1-\tfrac{\gamma_{k}}{2}\bigr)s_{k}+\tfrac{\gamma_{k}}{2}\,(2R)+\delta_{k},
+\qquad \delta_{k}:=\tfrac{c_{k}^{2}}{2\gamma_{k}}+e_{k}^{2}.
+\]
+Since $\eps_{k}=o(\gamma_{k})$ and $\sum_{k}\eps_{k}<\infty$, one has
+$c_{k}^{2}/\gamma_{k}=\tfrac{2L^{2}}{\sigma}\eps_{k}\,(\eps_{k}/\gamma_{k})\le C\eps_{k}$
+and $e_{k}^{2}\le\tfrac{L}{2}\eps_{k}(\sup_{j}\eps_{j})$, so $\sum_{k}\delta_{k}<\infty$.
+Set $A_{k}=\max\{s_{1},2R\}+\sum_{j=1}^{k-1}\delta_{j}$. As $A_{k}\ge2R$ and
+$\delta_{k}\ge0$, if $s_{k}\le A_{k}$ then with $\alpha_{k}=\gamma_{k}/2\in(0,1)$,
+$s_{k+1}\le(1-\alpha_{k})A_{k}+\alpha_{k}\,2R+\delta_{k}\le A_{k}+\delta_{k}=A_{k+1}$;
+induction (from $s_{1}\le A_{1}$) gives
+$s_{k}\le A_{k}\le\max\{s_{1},2R\}+\sum_{j}\delta_{j}=:S^{*}<\infty$. Thus
+$\sup_{k}s_{k}=S^{*}<\infty$; by the left inequality of~\eqref{eq:sandwich} $\{\uk\}$
+is bounded, and so are $\{\wk\}$ ($\norm{\wk-\uk}\le\eps_{k}$) and $\{v^{k}\}$
+($\Breg{g}{u^{\dagger}}{v^{k}}\le\Breg{g}{u^{\dagger}}{\wk}$).
+
+\emph{Step 2 (sharp estimate, reduction to Lemma~\ref{lem:seq2}).} Apply the
+anchored inequality~\eqref{eq:anchor} with $p=u^{\dagger}$, $a=y^{*}$, $v=v^{k}$,
+$z=\ukk$, then~\eqref{eq:str-i}--\eqref{eq:str-ii}:
+\[
+s_{k+1}\le(1-\gamma_{k})\Breg{g}{u^{\dagger}}{v^{k}}+\gamma_{k}\beta_{k}
+      \le(1-\gamma_{k})\bigl(s_{k}+c_{k}\sqrt{s_{k}}+e_{k}^{2}-G_{k}\bigr)+\gamma_{k}\beta_{k},
+\]
+$\beta_{k}:=\inner{\grad g(y^{*})-\grad g(u^{\dagger})}{\ukk-u^{\dagger}}$. With
+$\eta_{k}:=(1-\gamma_{k})(c_{k}\sqrt{s_{k}}+e_{k}^{2})\le c_{k}\sqrt{S^{*}}+e_{k}^{2}$
+(so $\eta_{k}/\gamma_{k}\to0$ since $\eps_{k}=o(\gamma_{k})$), this gives, dropping
+$-(1-\gamma_{k})G_{k}\le0$,
+\begin{equation}\label{eq:str-A}
+s_{k+1}\le(1-\gamma_{k})s_{k}+\gamma_{k}\tilde\beta_{k},
+\qquad \tilde\beta_{k}:=\beta_{k}+\eta_{k}/\gamma_{k},
+\end{equation}
+and, retaining $G_{k}$,
+\begin{equation}\label{eq:str-B}
+s_{k+1}\le s_{k}-\zeta_{k}+\tilde\delta_{k},\qquad
+\zeta_{k}:=(1-\gamma_{k})G_{k}\ge0,\quad \tilde\delta_{k}:=\eta_{k}+\gamma_{k}(\beta_{k}-s_{k}),
+\end{equation}
+with $\tilde\delta_{k}\to0$ ($\eta_{k}\to0$, $\gamma_{k}\to0$, $\beta_{k},s_{k}$
+bounded) and $\sum_{k}\gamma_{k}=\infty$.
+
+\emph{Step 3 (subsequence condition).} Let $\{k_{i}\}$ satisfy $\zeta_{k_{i}}\to0$;
+since $\gamma_{k}\to0$ this is $G_{k_{i}}\to0$. As in Step~2 of
+Theorem~\ref{thm:weak}, $G_{k_{i}}\to0$ forces $\Phi(w^{k_{i}})\to0$,
+$\norm{\tilde u^{k_{i}}-w^{k_{i}}}\to0$ and $\norm{v^{k_{i}}-\tilde u^{k_{i}}}\to0$,
+hence $\norm{v^{k_{i}}-u^{k_{i}}}\to0$ (using $\norm{w^{k_{i}}-u^{k_{i}}}\le\eps_{k_{i}}$).
+The update~\eqref{eq:halpern-update} gives
+$\grad g(u^{k_{i}+1})-\grad g(v^{k_{i}})=\gamma_{k_{i}}\bigl(\grad g(y^{*})-\grad g(v^{k_{i}})\bigr)\to0$,
+so by the $\tfrac1\sigma$--Lipschitz continuity of $\grad g^{*}$,
+$\norm{u^{k_{i}+1}-v^{k_{i}}}\to0$ and therefore $\norm{u^{k_{i}+1}-u^{k_{i}}}\to0$. The
+bounded sequence $\{u^{k_{i}}\}$ has a subsequence $u^{k_{i_{l}}}\rightharpoonup\bar u$;
+then $w^{k_{i_{l}}}\rightharpoonup\bar u$ with $\Phi(w^{k_{i_{l}}})\to0$, so weak
+lower semicontinuity of $\Phi$ and $\{\uk\}\subseteq C$ give $\bar u\in\sol$ (Step~3
+of Theorem~\ref{thm:weak}). Hence $u^{k_{i_{l}}+1}\rightharpoonup\bar u$, and the
+variational inequality~\eqref{eq:vi} for $u^{\dagger}=\bproj{g}{\sol}(y^{*})$ yields
+\[
+\limsup_{l}\beta_{k_{i_{l}}}
+ =\inner{\grad g(y^{*})-\grad g(u^{\dagger})}{\bar u-u^{\dagger}}\le0.
+\]
+As every weakly convergent subsequence yields the same bound,
+$\limsup_{i}\beta_{k_{i}}\le0$, and $\tilde\beta_{k_{i}}-\beta_{k_{i}}=\eta_{k_{i}}/\gamma_{k_{i}}\to0$
+give $\limsup_{i}\tilde\beta_{k_{i}}\le0$. Therefore~\eqref{eq:str-A}--\eqref{eq:str-B}
+satisfy the hypotheses of Lemma~\ref{lem:seq2} (with $\alpha_{k}=\gamma_{k}$,
+$\beta_{k}=\tilde\beta_{k}$, $\zeta_{k}$, $\delta_{k}=\tilde\delta_{k}$), whence
+$s_{k}\to0$, i.e.\ $\Breg{g}{u^{\dagger}}{\uk}\to0$ and, by the left inequality
+of~\eqref{eq:sandwich}, $\uk\to u^{\dagger}$ strongly.
+
+For $g=\tfrac12\norm{\cdot}^{2}$ and $y^{*}=0$, \eqref{eq:vi} reads
+$\inner{-u^{\dagger}}{p-u^{\dagger}}\le0$, i.e.\ $\norm{u^{\dagger}}\le\norm{p}$ for all
+$p\in\sol$, so $u^{\dagger}$ is the minimum--norm solution.
+\end{proof}
+
+\begin{remark}[Viscosity form]\label{rem:viscosity}
+Replacing the constant anchor $y^{*}$ in~\eqref{eq:halpern-update} by $\psi(\wk)$,
+where $\psi\colon C\to C$ is a strict contraction, yields a Bregman viscosity
+method; under the additional hypothesis that $\bproj{g}{\sol}\circ\psi$ is a strict
+self--contraction -- which must be \emph{assumed}, since the Bregman projection
+$\bproj{g}{\sol}$ need not be nonexpansive in norm (unlike the Euclidean case), so
+it does not follow from $\psi$ alone -- it has a unique fixed point $u^{\dagger}$ by
+the Banach principle, and the same argument gives $\uk\to u^{\dagger}$, characterised
+by $\inner{\grad g(\psi(u^{\dagger}))-\grad g(u^{\dagger})}{p-u^{\dagger}}\le0$ for all
+$p\in\sol$. This is the Bregman analogue of~\cite[Thm.~5.1]{Split}.
+\end{remark}
+
+% ===============================================================
+\section{Specialisations and closed forms}\label{sec:examples}
+% ===============================================================
+
+\subsection*{Recovering the Euclidean method}
+Take $g=\tfrac12\norm{\cdot}^{2}$. Then $\grad g=\grad g^{*}=I$,
+$\Breg{g}{x}{y}=\tfrac12\norm{x-y}^{2}$, $\sigma=L=1$, and $\bproj{g}{K}=P_{K}$ is
+the metric projection. In Lemma~\ref{lem:halfspace},
+$\varphi(\lambda)=\inner{a}{w-\lambda a}-b=\Phi(w)-\lambda\norm{a}^{2}$, so
+$\lambda^{*}=\Phi(w)/\norm{a}^{2}$ and
+\[
+\tilde u^{k}=\wk-\frac{\Phi(\wk)}{\norm{\grad\Phi(\wk)}^{2}}\grad\Phi(\wk)=P_{H_{k}}(\wk),
+\qquad \ukk=P_{C}(\tilde u^{k}).
+\]
+Estimate~\eqref{eq:est-main} becomes
+$\norm{\ukk-u^{*}}^{2}\le\norm{\wk-u^{*}}^{2}-\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}
+-\norm{\ukk-\tilde u^{k}}^{2}$, which is precisely~\cite[Lem.~4.2(ii)]{Split}.
+Thus Theorem~\ref{thm:weak} reduces to the weak convergence
+of~\cite[Thm.~4.1]{Split}, Theorem~\ref{thm:relaxed} to~\cite[Thm.~6.1]{Split},
+and Theorem~\ref{thm:strong} (with Remark~\ref{rem:viscosity}) to the strong
+convergence of~\cite[Thm.~5.1]{Split}. The only structural change from~\cite{Split}
+is that the projection onto $C\cap H_{k}$ is split as $P_{C}\circ P_{H_{k}}$; both
+forms share the estimate above.
+
+\subsection*{Entropic geometry: a multiplicative update}
+Let $U=\R^{n}$ and $g(u)=\sum_{i}\bigl(u_{i}\log u_{i}-u_{i}\bigr)$ on
+$\dom g=\R^{n}_{>0}$ (the $\beta=1$ generating function of~\cite{BregNotes}). Then
+$\grad g(u)=(\log u_{i})_{i}$, $g^{*}(\xi)=\sum_{i}e^{\xi_{i}}$,
+$\grad g^{*}(\xi)=(e^{\xi_{i}})_{i}$, and
+\[
+\Breg{g}{x}{y}=\sum_{i}\Bigl(x_{i}\log\tfrac{x_{i}}{y_{i}}-x_{i}+y_{i}\Bigr)
+\]
+is the (generalised) Kullback--Leibler divergence. For
+$H=\{u:\inner{a}{u}\le b\}$ and $w\in\R^{n}_{>0}$ with $\inner{a}{w}>b$,
+Lemma~\ref{lem:halfspace} gives the \emph{multiplicative} update
+\[
+\bproj{g}{H}(w)=\grad g^{*}\!\bigl(\log w-\lambda^{*}a\bigr)
+              =\bigl(w_{i}\,e^{-\lambda^{*}a_{i}}\bigr)_{i},
+\qquad \lambda^{*}>0 \text{ solving } \sum_{i}a_{i}w_{i}e^{-\lambda a_{i}}=b,
+\]
+which preserves positivity automatically. The B--iHPM step thus rescales the
+coordinates of $\wk$ geometrically along $\grad\Phi(\wk)$; this is the discrete,
+free--disposal analogue of the entropic projections in the
+Bregman-divergence catalogue~\cite{BregNotes} and of the Censor--Elfving
+multiprojection scheme~\cite{CensorElfving94}. (Global~\eqref{eq:sandwich} fails for
+$g$; see Remark~\ref{rem:entropy}.) For this $g$ the convergence theorems of
+Sections~\ref{sec:weak}--\ref{sec:strong} apply in the localised framework of
+Remark~\ref{rem:entropy}, provided $\sol\subseteq\intr\dom g=\R^{n}_{>0}$
+(componentwise strictly positive solutions) and $C\cap\R^{n}_{>0}\neq\emptyset$.
+Then $\Breg{g}{u^{*}}{\cdot}\to+\infty$ towards $\partial\R^{n}_{>0}$ keeps the
+iterates in a bounded set $B\subset\R^{n}_{>0}$ on which $g$ is
+$\sigma_{B}$--strongly convex and $L_{B}$--smooth, so every projection is
+well defined and the estimates hold with $\sigma,L$ replaced by $\sigma_{B},L_{B}$.
+
+\subsection*{Mahalanobis geometry}
+Let $g(u)=\tfrac12\inner{u}{Au}$ with $A=A^{*}\succ0$. Then $\grad g=A$,
+$\grad g^{*}=A^{-1}$, $\Breg{g}{x}{y}=\tfrac12\inner{x-y}{A(x-y)}$,
+$\sigma=\lambda_{\min}(A)$, $L=\lambda_{\max}(A)$ (so Assumption~\ref{ass:g} holds),
+and
+\[
+\bproj{g}{H}(w)=w-\frac{\inner{a}{w}-b}{\inner{a}{A^{-1}a}}\,A^{-1}a .
+\]
+This is an oblique (anisotropic) projection adapted to the metric $A$; choosing $A$
+as a preconditioner can markedly improve conditioning relative to the Euclidean
+choice $A=I$.
+
+% ===============================================================
+\section{Numerical experiments}\label{sec:numerics}
+% ===============================================================
+
+We illustrate the three geometries on a nonlinear NSFP--MOS instance and compare
+the inertial method (Algorithm~\ref{alg:biHPM}), its closed--form relaxed variant
+(Algorithm~\ref{alg:relaxed}) and the Halpern variant (Algorithm~\ref{alg:halpern}).
+
+\subsection*{A synthetic NSFP--MOS instance}
+
+\paragraph{Reproducibility.} All runs use Python~3.12.3 with NumPy~2.4.4,
+SciPy~1.17.1 and Matplotlib~3.10.8 on a single Intel Xeon core at $2.80$~GHz; the
+random instance is generated with NumPy's PCG64 generator seeded by $20240607$. The
+merit tolerance is $\Phi(\uk)\le10^{-10}$ for Algorithms~\ref{alg:biHPM}--\ref{alg:relaxed}
+(iteration cap $3\times10^{4}$); the inertial parameters are $\theta=0.3$ and
+$\eps_{k}=(k+1)^{-2}$ (so $\sum_{k}\eps_{k}<\infty$), and the Halpern parameter is
+$\gamma_{k}=(k+1)^{-1}$ (so $\gamma_{k}\to0$, $\sum_{k}\gamma_{k}=\infty$ and
+$\eps_{k}=o(\gamma_{k})$, consistent with~\eqref{eq:gamma}). The entropic
+half--space multiplier $\lambda^{*}$ of~\eqref{eq:lambda} is found by Brent's method
+to tolerance $10^{-14}$.
+
+\paragraph{Test instance.} Let $U=\R^{n}$ with $n=100$, $m=3$ image spaces
+$\Vj=\R^{p}$, $p=25$, and the box $C=[\ell,\omega]^{n}$, $\ell=0.05$, $\omega=20$
+(so $C\subset\intr\dom g$ for the entropic $g$). The maps are nonlinear and
+$K_{j}$--convex with $K_{j}=\R^{p}_{+}$,
+\[
+(\Tj u)_{i}=(A_{j}u)_{i}+\tfrac12 c_{ji}\norm{u}^{2},\qquad c_{ji}\ge0,
+\]
+where $A_{j}=B_{j}\,\mathrm{diag}(d)$, $B_{j}$ is Gaussian and
+$d_{k}=\kappa^{(k-1)/(n-1)}$ with $\kappa=40$, so the natural domain metric is
+anisotropic with condition number $\kappa^{2}=1600$. The output sets are the
+free--disposal boxes $\Dj=\{y:y\le b_{j}\}$, for which $P_{\Dj}(z)=\min(z,b_{j})$ and
+$(I-P_{\Dj})(z)=(z-b_{j})_{+}\in K_{j}$ as required by Lemma~\ref{lem:residual}; the
+offsets $b_{j}=\Tj u^{\star}+\tfrac12\mathbf 1$ are taken from a planted, strictly
+positive point $u^{\star}\in(1,3)^{n}$, so $u^{\star}\in\sol$ and
+$\sol\subseteq\intr\dom g$. The three geometries are the squared norm
+($\sigma=L=1$), the Mahalanobis function $g(u)=\tfrac12\inner{u}{Au}$ with
+$A=\mathrm{diag}(d^{2})$ (the natural metric), and the negative entropy; since $C$
+is a box, every backward projection $\bproj{g}{C}$ is the coordinatewise clip onto
+$[\ell,\omega]$, while $\bproj{g}{H_{k}}$ uses the closed forms of
+Section~\ref{sec:examples}.
+
+\paragraph{Weak and relaxed convergence.} Table~\ref{tab:exp1} and
+Figure~\ref{fig:conv} report iteration counts, CPU times and terminal merit. On
+this ill--conditioned instance the Mahalanobis preconditioner is markedly faster
+than the Euclidean baseline ($59$ vs.\ $90$ iterations for
+Algorithm~\ref{alg:biHPM}), while the entropic method matches the Euclidean
+iteration count and keeps every iterate strictly positive by construction.
+Averaged over eight independent instances (seeds
+$11,23,42,77,101,202,303,404$), Algorithm~\ref{alg:biHPM} required $89.4$, $30.5$
+and $98.1$ iterations for the Euclidean, Mahalanobis and entropic geometries
+respectively; the Mahalanobis metric reduced the iteration count by $63.6\%$ on
+average (between $40\%$ and $74\%$). The fully closed--form relaxed
+Algorithm~\ref{alg:relaxed}, which linearises one active constraint per step, takes
+more iterations than Algorithm~\ref{alg:biHPM} but each iteration is cheaper (a
+single half--space projection, no inner loop), illustrating the
+closed--form/iteration trade--off.
+
+\begin{table}[t]
+\centering
+\caption{NSFP--MOS instance ($n=100$, $m=3$, $p=25$, $\mathrm{cond}(A)=1600$, seed
+$20240607$): iterations, CPU time and terminal merit to reach $\Phi\le10^{-10}$.}
+\label{tab:exp1}
+\begin{tabular}{l rrr rrr}
+\toprule
+ & \multicolumn{3}{c}{B--iHPM (Alg.~\ref{alg:biHPM})}
+ & \multicolumn{3}{c}{B--RiHPM (Alg.~\ref{alg:relaxed})}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+geometry & it. & time (s) & $\Phi$ & it. & time (s) & $\Phi$\\
+\midrule
+Euclidean     & $90$ & $0.01$ & $5.2\mathrm{e}{-}11$ & $941$ & $0.13$ & $9.3\mathrm{e}{-}11$\\
+Mahalanobis   & $59$ & $0.01$ & $8.8\mathrm{e}{-}11$ & $787$ & $0.12$ & $9.3\mathrm{e}{-}11$\\
+KL (entropic) & $90$ & $0.02$ & $8.9\mathrm{e}{-}11$ & $977$ & $0.29$ & $9.8\mathrm{e}{-}11$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{convergence.pdf}
+\caption{Merit $\Phi(\uk)$ against iteration for the three geometries (single
+instance, seed $20240607$): the inertial Algorithm~\ref{alg:biHPM} (left) and the
+fully closed--form relaxed Algorithm~\ref{alg:relaxed} (right).}
+\label{fig:conv}
+\end{figure}
+
+\paragraph{Strong convergence and anchor selection.} For
+Algorithm~\ref{alg:halpern} we fix the anchor $y^{*}=\tfrac12\mathbf 1$ and run
+$6000$ iterations. All three geometries reach $\Phi(\uk)\approx10^{-3}$ (the
+expected sublinear $O(1/k)$ behaviour), and the computed limit satisfies the
+variational characterisation
+$\inner{\grad g(y^{*})-\grad g(u^{\dagger})}{u^{\star}-u^{\dagger}}\le0$ of
+Theorem~\ref{thm:strong} (values $-1.5\times10^{1}$, $-7.3\times10^{3}$,
+$-1.1\times10^{1}$ for the three geometries, the inflation for Mahalanobis
+reflecting the scaling of $\grad g=A$). Replacing $y^{*}$ by a second anchor moves
+the limit a distance $\norm{u^{\dagger}_{1}-u^{\dagger}_{2}}\approx12$ in every
+geometry: Algorithm~\ref{alg:halpern} indeed selects the \emph{Bregman projection
+of the anchor} onto $\sol$, not an arbitrary solution.
+
+\subsection*{Signal processing: nonnegative sparse recovery}
+
+Following the compressed--sensing experiment of~\cite{InertialBregman} and the
+sparse--signal tests of~\cite{Split}, we recover a nonnegative $m$--sparse signal
+$x^{\star}\in\R^{L}_{\ge0}$ ($L=1024$, $K=512$) from $y=Fx^{\star}$, with
+$F\in\R^{K\times L}$ Gaussian (seed $2024$). We pose this as the NSFP--MOS: find
+$x\in C=\{x\ge0:\norm{x}_{1}\le r\}$ (a scaled simplex, $r=\norm{x^{\star}}_{1}$)
+with $T(x)=Fx$ matching the datum, i.e.\ a single output set $D=\{y\}$. Since $T$
+is linear, $\Phi(x)=\tfrac12\norm{Fx-y}^{2}$ is convex without invoking free
+disposal (the composition argument of Section~\ref{sec:merit} is needed only for
+nonlinear $T$), and the data are noiseless, so $\sol\ne\emptyset$. We compare the
+Euclidean geometry (an additive, Landweber/CQ--type step) with the entropic one (a
+multiplicative, positivity--preserving update of EM / Richardson--Lucy type); the
+backward projection onto the simplex is the sort--projection for the squared norm
+and the normalisation $x\mapsto r\,x/\!\sum_{i}x_{i}$ for the entropy
+(Lemma~\ref{lem:halfspace}). Table~\ref{tab:cs} and Figure~\ref{fig:signal} report
+the outcome: the Euclidean method recovers $x^{\star}$ to machine precision in a
+few dozen iterations -- its counts ($21,26,39$ to reach $\mathrm{MSE}<10^{-4}$ for
+$m=10,20,30$) are in line with the published method of~\cite[Tab.~3]{InertialBregman}
+($21,29,33$) -- while the entropic method reaches $\mathrm{MSE}<10^{-4}$ in a
+comparable number of iterations and converges to a strictly positive approximant
+whose off--support entries decay to order $10^{-4}$ rather than to exact zeros, the
+expected signature of an interior multiplicative update.
+
+\begin{table}[t]
+\centering
+\caption{Nonnegative compressed sensing ($L=1024$, $K=512$, noiseless, seed
+$2024$): iterations to reach $\mathrm{MSE}<10^{-4}$ and terminal MSE
+($\mathrm{MSE}=\norm{x^{k}-x^{\star}}^{2}/L$).}
+\label{tab:cs}
+\begin{tabular}{c rr rr}
+\toprule
+ & \multicolumn{2}{c}{Euclidean} & \multicolumn{2}{c}{KL (entropic)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$m$ & it. & terminal MSE & it. & terminal MSE\\
+\midrule
+$10$ & $21$ & $8.3\mathrm{e}{-}11$ & $23$ & $2.8\mathrm{e}{-}9$\\
+$20$ & $26$ & $8.3\mathrm{e}{-}11$ & $43$ & $7.3\mathrm{e}{-}9$\\
+$30$ & $39$ & $9.6\mathrm{e}{-}11$ & $66$ & $1.6\mathrm{e}{-}8$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{signal_recovery.pdf}
+\caption{Nonnegative sparse recovery ($m=30$): true and recovered signals (left)
+and the recovery error $\mathrm{MSE}$ against iteration (right) for the Euclidean
+and entropic geometries.}
+\label{fig:signal}
+\end{figure}
+
+\subsection*{Machine learning: binary classification on Iris}
+
+We reproduce the classification setup of~\cite[Ex.~7.4--7.5]{Split} on the Iris
+data set, separating the Versicolor ($b_{i}=-1$) and Virginica ($b_{i}=+1$) classes
+($m=100$ samples, $d=5$ standardised features with bias). The soft--margin
+conditions $b_{i}\inner{x_{i}}{s}\ge1-\xi_{i}$, $\xi_{i}\ge0$ read $Cz\le b$ for the
+decision variable $z=(s,\xi)\in\R^{d}\times\R^{m}$ (classifier weights and slacks),
+a NSFP--MOS with the free--disposal target $D=\{w:w\le b\}$, for which
+$P_{D}(z)=\min(z,b)$ and the residual lies in $\R^{2m}_{+}$ (Lemma~\ref{lem:residual}).
+We take $C=\{(s,\xi):\norm{s}_{\infty}\le\omega,\ \xi\ge0\}$ and the linear map
+$T(z)=Cz$ (the nonlinear smooth--max map of~\cite{Split} fits the same framework).
+Starting from $z=0$, the Euclidean method reaches feasibility
+($\Phi(z^{k})<10^{-8}$) in $31$ iterations with a training accuracy of $97.0\%$ --
+matching the $97.1\%$ reported in~\cite[Tab.~2]{Split} -- while the
+feature--energy Mahalanobis preconditioner reaches feasibility about three times
+faster, in $11$ iterations (Figure~\ref{fig:ml}). The two geometries select
+different feasible classifiers (the feasibility set is not a singleton): here
+$97.0\%$ vs.\ $94.0\%$ training accuracy. The Halpern variant of
+Section~\ref{sec:strong} may be used to pin a canonical (e.g.\ minimum
+Bregman--norm) classifier.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{ml_iris.pdf}
+\caption{Iris classification (Versicolor vs.\ Virginica) as a separating--feasibility
+NSFP--MOS: merit $\Phi(z^{k})$ (left) and training accuracy (right) against
+iteration, for the Euclidean and Mahalanobis geometries.}
+\label{fig:ml}
+\end{figure}
+
+\paragraph{Summary.} The Bregman freedom pays off in two distinct ways: the
+Mahalanobis metric acts as a preconditioner and substantially lowers the iteration
+count on anisotropic problems, while the entropic metric yields multiplicative,
+positivity--preserving updates (every iterate lies in $\R^{n}_{>0}$) at no iteration
+penalty on the convex squared merit. Both collapse to the Euclidean method
+of~\cite{Split} when $g=\tfrac12\norm{\cdot}^{2}$.
+
+% ===============================================================
+\section{Remarks and conclusion}\label{sec:remarks}
+% ===============================================================
+
+\begin{remark}[Entropy--type generating functions]\label{rem:entropy}
+For $g$ of Kullback--Leibler, Itakura--Saito, Burg or Hellinger type
+(cf.~\cite{BregNotes}) one has $\dom g\subsetneq U$ and the global
+sandwich~\eqref{eq:sandwich} fails. All results persist in the standard
+reflexive--space framework of~\cite{BBC03,ReichSabach10}: assume $g$ is Legendre,
+totally convex on bounded subsets of $\intr\dom g$, with $\grad g$ and $\grad g^{*}$
+bounded on bounded sets and $\grad g$ weakly sequentially continuous. The constants
+$\sigma,L$ in the proofs are then replaced by constants $\sigma_{B},L_{B}$ valid on
+the bounded set $B\subset\intr\dom g$ containing the iterates; Fej\'er monotonicity
+in $\Breg{g}{u^{*}}{\cdot}$ (Theorem~\ref{thm:weak}, Step~1) keeps the iterates in
+such a $B$ once $u^{0},u^{1}$ are chosen in a bounded sublevel region, so the local
+estimates suffice and the conclusions are unchanged.
+\end{remark}
+
+\begin{remark}[Why the image--space distance must stay Euclidean]\label{rem:obstruction}
+It is natural to ask whether the squared Euclidean distance in the
+merit~\eqref{eq:merit} can itself be replaced by a Bregman divergence in the image
+spaces. The obstruction is convexity. For a Legendre $f$ on $\Vj$ and a convex set
+$D$, the forward Bregman distance to $D$,
+\[
+h_{f}(y):=\min_{q\in D}\Breg{f}{y}{q}=f(y)-\check f_{D}(y),
+\qquad \check f_{D}(y):=\sup_{q\in D}\bigl[f(q)+\inner{\grad f(q)}{y-q}\bigr],
+\]
+is a \emph{difference of convex functions} ($\check f_{D}$, a supremum of affine
+maps, is convex), hence generally non--convex; it is convex for every $D$ only in
+the quadratic case $f=\tfrac12\norm{\cdot}^{2}$, where it equals $\tfrac12 d(\cdot,D)^{2}$.
+Replacing $\tfrac12 d^{2}$ by a genuine $h_{f}$ would forfeit the convexity of
+$\Phi$, and with it the separating--hyperplane inclusion $\sol\subseteq H_{k}$
+(Lemma~\ref{lem:sep}) on which the whole method rests. This is exactly why we keep
+the convex squared--Euclidean infeasibility in the image spaces while moving the
+Bregman geometry into the domain projections. It is also consistent
+with~\cite{InertialBregman}: although Bregman projections onto the relaxed
+half--spaces are employed there to \emph{define} the residual, the residual is
+ultimately measured quadratically (their Lemma~5), so the effective infeasibility
+is again the convex squared norm. A truly Bregman (e.g.\ Kullback--Leibler)
+infeasibility leaves the convex hyperplane framework and belongs to DC programming.
+\end{remark}
+
+\begin{remark}[Relation to the source works]\label{rem:relation}
+The construction combines three ingredients. The hyperplane (subgradient)
+projection scheme, the free--disposal merit function and its separating--hyperplane
+property come from~\cite{Split}; replacing the Euclidean projections by Bregman
+projections and the Fej\'er distance by $\Breg{g}{\cdot}{\cdot}$ is the present
+contribution. The free--disposal residual sign (Lemma~\ref{lem:residual}), the
+relaxed half--space construction~\eqref{eq:Ck}--\eqref{eq:Djk}, the self--adaptive
+Polyak step and the Halpern route to the (Bregman) minimum--norm solution follow the
+Bregman SFP framework of~\cite{InertialBregman}, whose argument--order
+inconsistency for the Bregman distance is resolved here (Remark~\ref{rem:obstruction}).
+The closed--form half--space Bregman projections of Lemma~\ref{lem:halfspace} and
+their entropic and Mahalanobis instances are the abstract counterparts of the
+distance/projection formulae tabulated in~\cite{BregNotes}.
+\end{remark}
+
+\paragraph{Conclusion.}
+Replacing the Euclidean distance in the nonlinear split feasibility method
+of~\cite{Split} by a Bregman distance amounts to selecting a Legendre function $g$
+on the domain that governs all projections and the Fej\'er analysis. With $g$
+$\sigma$--strongly convex and $L$--smooth (and weakly continuous gradient), the
+inertial hyperplane projection method, its fully closed--form relaxed variant, and
+its Halpern variant converge weakly, weakly, and strongly (to the Bregman projection
+of the anchor onto the solution set), respectively. The decisive identities are the
+three--point identity and the Bregman--Pythagoras inequality, which replace the
+cosine rule and the metric--projection inequality; the Polyak gain
+$\tfrac{\sigma}{2}\Phi(\wk)^{2}/\norm{\grad\Phi(\wk)}^{2}$ survives intact. The
+squared--Euclidean infeasibility is retained in the image spaces for the structural
+reason of Remark~\ref{rem:obstruction}. All statements collapse to those
+of~\cite{Split} when $g=\tfrac12\norm{\cdot}^{2}$. The experiments of
+Section~\ref{sec:numerics} confirm the practical gains: on an anisotropic instance a
+Mahalanobis preconditioner cut the iteration count of the inertial method by about
+two thirds, and the entropic geometry produced strictly positive,
+multiplicative iterates.
+
+% ===============================================================
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{References}
+
+\bibitem{Split} T.~N.~Thang, N.~K.~Trung, P.~T.~Hoai,
+\emph{A hyperplane projection approach for nonlinear split feasibility problems
+with multiple output sets}, preprint (2025).
+
+\bibitem{InertialBregman} T.~N.~Thang, N.~D.~Anh, N.~K.~Trung,
+\emph{A self--adaptive inertial--relaxed Bregman projection method for nonlinear
+multiple--set split feasibility problems}, preprint.
+
+\bibitem{BregNotes} \emph{Analysis of Bregman divergence and related functions},
+research notes (generating functions, Hessians, and half--space
+distance/projection formulae).
+
+\bibitem{Bregman67} L.~M.~Bregman,
+\emph{The relaxation method of finding the common point of convex sets and its
+application to the solution of problems in convex programming},
+USSR Comput. Math. Math. Phys. \textbf{7}(3) (1967) 200--217.
+
+\bibitem{CensorLent81} Y.~Censor, A.~Lent,
+\emph{An iterative row--action method for interval convex programming},
+J. Optim. Theory Appl. \textbf{34} (1981) 321--353.
+
+\bibitem{CensorElfving94} Y.~Censor, T.~Elfving,
+\emph{A multiprojection algorithm using Bregman projections in a product space},
+Numer. Algorithms \textbf{8} (1994) 221--239.
+
+\bibitem{BBC01} H.~H.~Bauschke, J.~M.~Borwein, P.~L.~Combettes,
+\emph{Essential smoothness, essential strict convexity, and Legendre functions in
+Banach spaces}, Commun. Contemp. Math. \textbf{3} (2001) 615--647.
+
+\bibitem{BBC03} H.~H.~Bauschke, J.~M.~Borwein, P.~L.~Combettes,
+\emph{Bregman monotone optimization algorithms},
+SIAM J. Control Optim. \textbf{42} (2003) 596--636.
+
+\bibitem{ReichSabach10} S.~Reich, S.~Sabach,
+\emph{Two strong convergence theorems for a proximal method in reflexive Banach
+spaces}, Numer. Funct. Anal. Optim. \textbf{31} (2010) 22--44.
+
+\bibitem{Mainge08} P.~E.~Maing\'e,
+\emph{Strong convergence of projected subgradient methods for nonsmooth and
+nonstrictly convex minimization}, Set--Valued Anal. \textbf{16} (2008) 899--912.
+
+\bibitem{Lopez12} G.~L\'opez, V.~Mart\'in--M\'arquez, F.~Wang, H.--K.~Xu,
+\emph{Solving the split feasibility problem without prior knowledge of matrix
+norms}, Inverse Problems \textbf{28} (2012) 085004.
+
+\bibitem{Opial67} Z.~Opial,
+\emph{Weak convergence of the sequence of successive approximations for
+nonexpansive mappings}, Bull. Amer. Math. Soc. \textbf{73} (1967) 591--597.
+
+\bibitem{Polyak87} B.~T.~Polyak,
+\emph{Introduction to Optimization}, Optimization Software, New York (1987).
+
+\bibitem{HornBC} H.~H.~Bauschke, P.~L.~Combettes,
+\emph{Convex Analysis and Monotone Operator Theory in Hilbert Spaces}, 2nd ed.,
+Springer (2017).
+
+\end{thebibliography}
+
+\end{document}

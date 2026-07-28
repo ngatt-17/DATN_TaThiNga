@@ -1,0 +1,52 @@
+{
+  "cs": {
+    "10": {
+      "euclid": {
+        "it_mse4": 21,
+        "final_mse": 8.335749411534364e-11,
+        "iters": 74
+      },
+      "kl": {
+        "it_mse4": 23,
+        "final_mse": 2.832558335276054e-09,
+        "iters": 6000
+      }
+    },
+    "20": {
+      "euclid": {
+        "it_mse4": 26,
+        "final_mse": 8.348249175875745e-11,
+        "iters": 88
+      },
+      "kl": {
+        "it_mse4": 43,
+        "final_mse": 7.295649384615445e-09,
+        "iters": 6000
+      }
+    },
+    "30": {
+      "euclid": {
+        "it_mse4": 39,
+        "final_mse": 9.568132534926432e-11,
+        "iters": 125
+      },
+      "kl": {
+        "it_mse4": 66,
+        "final_mse": 1.6457727771995642e-08,
+        "iters": 6000
+      }
+    }
+  },
+  "ml": {
+    "euclid": {
+      "iters": 31,
+      "acc": 0.97,
+      "final_phi": 0.0
+    },
+    "mahal": {
+      "iters": 11,
+      "acc": 0.94,
+      "final_phi": 0.0
+    }
+  }
+}

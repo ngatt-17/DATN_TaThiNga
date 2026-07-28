@@ -1,0 +1,848 @@
+\documentclass[../DoAn.tex]{subfiles}
+\usepackage{bm}
+\begin{document}
+\par Chương này trình bày các kiến thức cơ sở làm nền tảng cho việc xây dựng
+và phân tích hội tụ các thuật toán ở những chương sau, bao gồm các kiến thức về giải tích lồi và độ phân kỳ Bregman trên không gian Hilbert cùng với bài
+toán chấp nhận tách phi tuyến đa tập đầu ra. Các nội dung trình bày trong chương này được tham khảo từ các tài 
+liệu~\cite{thang2025hyperplane, bachkim2023, HornBC, BBC01, BBC03, 
+Bregman67, CensorLent81, li, ReichSabach10, opial}.
+% ----------------------------------------------------------------
+\section{Cơ sở toán học}\label{sec:mathbasis}
+% ----------------------------------------------------------------
+
+\subsection{Giải tích lồi và phép chiếu metric}\label{subsec:convex}
+
+Trong toàn bộ đồ án, $U$ và $V_{j}$ ($j=1,\ldots,m$) ký hiệu các không gian
+Hilbert thực, được trang bị tích trong $\langle\cdot,\cdot\rangle$ và chuẩn
+tương ứng $\|\cdot\|$. Đối với một dãy $\{u^{k}\}\subset U$, ta ký hiệu hội
+tụ mạnh và hội tụ yếu lần lượt là $u^{k}\to u$ và $u^{k}\rightharpoonup u$.
+Tập $\omega$-giới hạn yếu của dãy được định nghĩa là
+\begin{equation}
+  \omega_{w}(u^{k}) := \bigl\{u\in U :
+    u^{k_{l}}\rightharpoonup u\ \text{với một dãy con}\ \{k_{l}\}\bigr\}.
+\end{equation}
+Khái niệm khả vi của các hàm trên không gian Hilbert $U$ được sử dụng xuyên
+suốt đồ án là khả vi theo nghĩa Fréchet: hàm $f: U \to \mathbb{R}$ được gọi
+là khả vi (Fréchet) tại $u\in U$ nếu tồn tại $\nabla f(u)\in U$ sao cho:
+\begin{equation}
+  f(u+h) = f(u) + \langle \nabla f(u), h\rangle + o(\|h\|)
+  \quad\text{khi } h\to 0,
+\end{equation}
+trong đó $\dfrac{o(\|h\|)}{\|h\|}\to 0$ khi $\|h\|\to 0$; phần tử $\nabla f(u)$ khi
+đó là duy nhất và được gọi là gradient của $f$ tại $u$. Hàm $f$ được
+gọi là khả vi liên tục trên $U$ nếu $f$ khả vi tại mọi
+điểm và ánh xạ $u\mapsto\nabla f(u)$ liên tục theo chuẩn. Khi $U=\mathbb{R}^{n}$,
+khái niệm này trùng với khái niệm khả vi trong giải tích nhiều biến.
+
+
+\begin{definition}[Tập lồi đóng~(xem~\cite{bachkim2023})]\label{def:convex_set}
+Một tập $C\subseteq U$ được gọi là lồi nếu với mọi $u,v\in C$ và
+$\lambda\in[0,1]$ ta có $\lambda u+(1-\lambda)v\in C$. Tập $C$ được gọi là
+{đóng} nếu với mọi dãy $\{u^k\} \subset C$ thỏa $u^k \to u$ (trong $U$),
+ta có $u \in C$.
+\end{definition}
+
+\begin{definition}[Hàm lồi~(xem~\cite{bachkim2023})]\label{def:convex_function}
+Cho $X \subseteq U$ là tập lồi. Hàm $f: X \to (-\infty, +\infty]$ được gọi là
+{hàm lồi} xác định trên tập lồi $X$ nếu với mọi
+$x^1, x^2 \in X$ và số thực $\lambda \in [0,1]$,
+\begin{equation}
+  f\bigl(\lambda x^1 + (1-\lambda)x^2\bigr) \leq \lambda f(x^1) + (1-\lambda)f(x^2).
+\end{equation}
+Ta gọi $f$ là {hàm lồi chặt} nếu bất đẳng thức trên là
+chặt với mọi $x^1 \neq x^2 \in X$ và $0 < \lambda < 1$. Miền xác định hữu hiệu của hàm $f$ là tập:
+\begin{equation}
+  \operatorname{dom} f := \{x \in X \mid f(x) < +\infty\}.
+\end{equation}
+Nếu $f$ khả vi trên $X$ thì tính lồi tương đương với bất đẳng thức
+dưới gradient $f(v) \geq f(u) + \langle \nabla f(u), v - u \rangle$ với mọi
+$u, v \in \operatorname{dom} f$ \cite{HornBC}.
+\end{definition}
+
+\begin{definition}[Hàm $\mu$-lồi mạnh~(xem~\cite{HornBC})]\label{def:strongly_convex}
+Hàm $f: U \to (-\infty, +\infty]$ được gọi là {$\mu$-lồi mạnh}
+(với hằng số $\mu > 0$) nếu hàm $u \mapsto f(u) - \dfrac{\mu}{2}\|u\|^2$
+là lồi, tức là với mọi $u, v \in \operatorname{dom} f$ và $\lambda \in [0,1]$,
+\begin{equation}\label{eq:loimanh}
+  f\!\bigl(\lambda u + (1-\lambda)v\bigr)
+  \leq \lambda f(u) + (1-\lambda)f(v)
+  - \dfrac{\mu}{2}\lambda(1-\lambda)\|u - v\|^2.
+\end{equation}
+Nếu $f$ khả vi trên $\operatorname{int}(\operatorname{dom} f)$, điều kiện~\eqref{eq:loimanh}
+tương đương với:
+\begin{equation}
+  f(v) \geq f(u) + \langle \nabla f(u), v - u\rangle + \dfrac{\mu}{2}\|v - u\|^2,
+  \quad \forall u, v \in \operatorname{int}(\operatorname{dom} f).
+\end{equation}
+Đặc biệt, nếu $f$ là hàm $\mu$-lồi mạnh, nửa liên tục dưới và
+$\operatorname{dom} f \neq \emptyset$ trên không gian Hilbert $U$ thì $f$
+tồn tại duy nhất điểm cực tiểu trên $U$.
+\end{definition}
+
+\begin{definition}[xem \cite{HornBC}]\label{def:smooth}
+Toán tử $F: U \to V$ được gọi là {$L$-Lipschitz liên tục} (hằng số
+$L \geq 0$) nếu:
+\begin{equation}
+  \|F(u) - F(v)\| \leq L\|u - v\|
+  \qquad \text{với mọi } u, v \in U.
+\end{equation}
+Hàm $f: U \to \mathbb{R}$ khả vi gọi là {$L$-trơn} nếu gradient
+$\nabla f$ là $L$-Lipschitz liên tục. Nếu $f$ là hàm lồi, điều kiện này tương đương với:
+\begin{equation}
+  f(v) \leq f(u) + \langle \nabla f(u), v - u \rangle + \frac{L}{2}\|v - u\|^2
+  \qquad \text{với mọi } u, v \in U.
+\end{equation}
+\end{definition}
+
+%\begin{nhanxet}
+%Trong Giả thiết~\ref{ass:g}, bất đẳng thức phải $D_g(x,y) \leq \tfrac{L}{2}\|x-y\|^2$ tương đương với $g$ là $L$-trơn, còn bất đẳng thức trái $\tfrac{\sigma}{2}\|x-y\|^2 \leq D_g(x,y)$ tương đương với $g$ là $\sigma$-lồi mạnh. Hằng số $\sigma$ xuất hiện trực tiếp trong số hạng giảm của các ước lượng hội tụ ở Chương~2 (xem bất đẳng thức~\eqref{eq:lower_gain}).
+%\end{nhanxet}
+
+\begin{definition}[Liên hợp Fenchel~(xem~\cite{HornBC,BBC01})]\label{def:fenchel_conjugate}
+Cho $f: U \to (-\infty, +\infty]$. {Liên hợp Fenchel} (hay {liên hợp lồi}) của $f$ là hàm $f^*: U \to (-\infty, +\infty]$ xác định
+bởi:
+\begin{equation}
+  f^*(u^*) := \sup_{u \in U} \bigl\{\langle u^*, u \rangle - f(u)\bigr\},
+\end{equation}
+trong đó $\langle \cdot, \cdot \rangle$ là tích trong của $U$. Hàm $f^*$ luôn
+lồi và nửa liên tục dưới. Nếu $f$ là hàm chính thường, lồi, nửa liên tục dưới thì $f^{**} = f$
+(song liên hợp). 
+%Nếu $f$ là hàm Legendre~(xem Định nghĩa~\ref{def:legendre}) thì $\nabla f^* = (\nabla f)^{-1}$, tức là $\nabla f^*(\nabla f(u)) = u$ với mọi $u \in \operatorname{int\,dom}\,f$.
+\end{definition}
+
+%\begin{nhanxet}
+%Tính chất $\nabla g^* = (\nabla g)^{-1}$ được dùng thiết yếu trong:
+%\begin{enumerate}[label=\textup{(\roman*)}]
+%  \item Định nghĩa phép chiếu Bregman ngược
+%        $\overleftarrow{\Pi}^g_K(y) = \nabla g^*(\nabla g(y) - \lambda^* a)$
+%        (Bổ đề~\ref{lem:halfspace}).
+%  \item Bước cập nhật Halpern
+%        $u^{k+1} = \nabla g^*(\gamma_k \nabla g(y^*) +
+%        (1-\gamma_k)\nabla g(v^k))$
+%        trong Thuật toán~B-HHPM ở Chương~2.
+%\end{enumerate}
+%Đây là điểm khác biệt cốt lõi so với trường hợp Euclid
+%($g = \tfrac{1}{2}\|\cdot\|^2$, $\nabla g^* = \mathrm{Id}$).
+%\end{nhanxet}
+
+\begin{definition}[Phép chiếu metric~(xem~\cite{HienMuuDien2015,HornBC})]\label{def:metric_projection}
+Với tập lồi đóng khác rỗng $C\subseteq U$,{phép chiếu metric} (chiếu
+trực giao) lên $C$ là toán tử $P_{C}:U\to C$ xác định bởi:
+\begin{equation}
+  P_{C}(u) = \argmin\{\|u - v\| : v \in C\}.
+\end{equation}
+\end{definition}
+\noindent Do hàm $v\mapsto\|u-v\|^{2}$ là $2-$lồi mạnh~(xem Định nghĩa~\ref{def:strongly_convex}) và nửa liên tục dưới trên tập lồi đóng khác rỗng $C$, điểm cực tiểu tồn tại duy nhất nên $P_{C}$ xác định tốt. Các tính chất cơ bản của phép chiếu metric
+được tóm tắt trong bổ đề sau.
+
+\begin{bode}[Tính chất của phép chiếu metric~(xem~\cite{HornBC})]
+\label{lem:projection_properties}
+Cho $C\subseteq U$ là tập lồi đóng. Phép chiếu metric $P_{C}$ thỏa mãn:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item% \textup{(Bất đẳng thức biến phân)}\ 
+  $\langle u - P_{C}u,\,
+        v - P_{C}u\rangle \leq 0$ với mọi $u\in U$ và $v\in C$;
+  \item %\textup{(Bất đẳng thức Pytago)}\ 
+  $\|P_{C}u - w\|^{2} \leq
+        \|u - w\|^{2} - \|u - P_{C}u\|^{2}$ với mọi $u\in U$ và $w\in C$;
+  \item %\textup{(Không giãn)}\ 
+  $\|P_{C}u - P_{C}v\|^{2}
+        \leq \langle u - v,\, P_{C}u - P_{C}v\rangle$
+        với mọi $u,v\in U$.
+\end{enumerate}
+\end{bode}
+
+\begin{nhanxet}
+Tính chất~(ii) là bất đẳng thức Pytago trong hình học Euclid: nếu ta chiếu $u$ lên tập $C$ và $w$ nằm trong $C$ thì điểm chiếu $P_{C}u$ gần $w$ hơn chính $u$. Đây là nền tảng để kiểm soát khoảng cách đến tập nghiệm trong phân tích hội tụ.
+\end{nhanxet}
+
+\begin{definition}[Nón dương~(xem~\cite{thang2025hyperplane})]\label{def:positive_cone}
+Một tập khác rỗng $\mathcal{K}\subseteq V$ được gọi là {nón dương} nếu:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $\mathcal{K}$ là đóng và lồi;
+  \item $\mathcal{K}\cap(-\mathcal{K})=\{0\}$;
+  \item $\operatorname{span}\,\mathcal{K}=V$;
+  \item $\mathcal{K}=\{u\in V:\langle u,v\rangle\geq 0\ \forall\,
+        v\in\mathcal{K}\}$ (tự đối ngẫu).
+\end{enumerate}
+Thứ tự bộ phận sinh bởi $\mathcal{K}$ được định nghĩa là
+$u\preceq_{\mathcal{K}} v \Leftrightarrow v - u\in\mathcal{K}$.
+\end{definition}
+\begin{example}
+    Ví dụ tiêu biểu là nón không âm $\mathbb{R}_{+}^{n}$ trong $\mathbb{R}^{n}$, vốn tự đối ngẫu và sinh ra toàn không gian.
+\end{example}
+
+
+\begin{definition}[Free disposal~(xem~\cite{thang2025hyperplane})]\label{def:free_disposal}
+Với nón dương $\mathcal{K}\subseteq V$, tập $D\subseteq V$ được gọi là
+{free disposal} theo $\mathcal{K}$ nếu:
+\begin{equation}
+  v\in D,\quad v'\preceq_{\mathcal{K}} v
+  \quad\Rightarrow\quad v'\in D,
+\end{equation}
+hay tương đương, $D+(-\mathcal{K})=D$.
+\end{definition}
+
+\noindent Tập free disposal cho phép "loại bỏ" phần dư vượt mức mà không rời khỏi tập khả thi. Khái niệm này được dùng trong kinh tế lý thuyết và tối ưu hóa vectơ và trong đồ án này nó là điều kiện để đảm bảo phần dư phép chiếu $z-P_D(z)$ luôn thuộc về nón $\mathcal{K}$~(xem Bổ đề~\ref{lem:projection_residual}~\cite{thang2025hyperplane}).
+
+\begin{bode}[Tính chất phần dư phép chiếu (xem~\cite{thang2025hyperplane})]\label{lem:projection_residual}
+Cho $\mathcal{K}$ là nón đóng tự đối ngẫu và $D\subseteq V$ là tập đóng lồi, free disposal theo $\mathcal{K}$. Khi đó với mọi $z\in V$,
+\begin{equation}
+  r(z) := (I - P_{D})(z) = z - P_{D}(z)\in\mathcal{K}.
+\end{equation}
+\end{bode}
+
+\begin{proof}
+Đặt $y:=P_{D}(z)$ và $r:=z-y$. Giả sử phản chứng $r\notin\mathcal{K}$. Theo
+định lý tách Hahn-Banach, tồn tại phiếm hàm tuyến tính liên tục $\varphi$ với
+$\varphi(r)<0<\varphi(\mathcal{K})$. Từ tính tự đối ngẫu, tồn tại
+$v\in\mathcal{K}\setminus\{0\}$ sao cho $\varphi(\cdot)=\langle\cdot,v\rangle$,
+do đó $\langle r,v\rangle = \varphi(r)<0$.
+
+Với mỗi $\lambda>0$, đặt $y_{\lambda}:=y-\lambda v$. Vì $v\in\mathcal{K}$
+nên $y_{\lambda}\preceq_{\mathcal{K}}y$ và $D$ là free disposal suy ra
+$y_{\lambda}\in D$. Khai triển:
+\begin{equation}
+  \|z-y_{\lambda}\|^{2}=\|r+\lambda v\|^{2}
+  =\|r\|^{2}+2\lambda\langle r,v\rangle+\lambda^{2}\|v\|^{2}.
+\end{equation}
+Chọn $0<\lambda<-2\langle r,v\rangle/\|v\|^{2}$ thì:
+$$2\lambda\langle r, v\rangle + \lambda^2\|v\|^2 = \lambda(2\langle r, v\rangle + \lambda\|v\|^2) < 0.$$
+Vì $\lambda > 0$ và $2\langle r, v\rangle + \lambda\|v\|^2 < 2\langle r, v\rangle + (-2\langle r, v\rangle) = 0$ (do cách chọn $\lambda$). Vậy $\|z - y_\lambda\|^2 < \|r\|^2$, tức $\|z - y_\lambda\| < \|r\| = \|z - y\|$, mâu thuẫn với tính cực tiểu của $y=P_{D}(z)$.
+Vậy $r\in\mathcal{K}$.
+\end{proof}
+
+% ----------------------------------------------------------------
+\subsection{Độ phân kỳ Bregman}\label{subsec:bregman}
+% ----------------------------------------------------------------
+
+Khoảng cách Euclid $\dfrac{1}{2}\|x-y\|^2$ là thước đo "khoảng cách" tự nhiên
+nhất trong không gian Hilbert, nhưng không phải lúc nào cũng phản ánh đúng
+cấu trúc của bài toán. Chẳng hạn, với dữ liệu không âm, việc dùng khoảng cách
+Euclid có thể đưa điểm lặp ra ngoài miền dương; với dữ liệu bất đẳng hướng
+mạnh, phép chiếu Euclid bị ảnh hưởng bởi số điều kiện lớn. Độ phân kỳ
+Bregman cho phép thay thế thước đo này bằng một đại lượng linh hoạt hơn, được
+sinh ra từ một hàm lồi $g$ tùy chọn phù hợp với cấu trúc bài toán. Khi
+$g = \dfrac{1}{2}\|\cdot\|^2$, độ phân kỳ Bregman trùng với khoảng cách Euclid,
+nên mọi kết quả trong đồ án đều bao hàm trường hợp cổ điển.
+
+
+Khái niệm độ phân kỳ Bregman được Bregman~\cite{Bregman67} đề xuất năm 1967
+cho bài toán tìm điểm chung của các tập lồi và sau đó được Censor và
+Lent~\cite{CensorLent81} phát triển thành một công cụ tổng quát cho các phương
+pháp lặp dạng D-projection. Về bản chất, $D_g(x,y)$ là phần dư từ bậc hai trở
+lên trong khai triển Taylor của $g$ tại $y$, nên không phải khoảng cách theo
+nghĩa metric mà là một độ lệch sinh bởi tính lồi của $g$, tương thích với
+hình học của bài toán thay vì dùng chuẩn Euclid. Nhờ đó, độ phân
+kỳ Bregman thống nhất nhiều phương pháp tối ưu trong cùng một khung lý
+thuyết: khi $g=\tfrac12\|\cdot\|^2$, $D_g$ trở về khoảng cách Euclid; khi $g$
+là entropy âm, $D_g$ là độ phân kỳ Kullback--Leibler, nền tảng của các thuật
+toán cập nhật theo phép nhân; khi $g$ là dạng toàn phương Mahalanobis, $D_g$
+trở thành khoảng cách tiền điều kiện hóa. Beck và
+Teboulle~\cite{BeckTeboulle2003} hình thức hóa sự thống nhất này qua phương
+pháp mirror descent, trong đó độ phân kỳ Bregman làm hàm khoảng cách trong
+bước chiếu phi tuyến, giúp thuật toán thích nghi với hình học của tập ràng
+buộc thay vì luôn giả định khoảng cách Euclid.
+ 
+Trong học máy, ý nghĩa thực tiễn của độ phân kỳ Bregman thể hiện qua việc lựa
+chọn hàm sinh $g$ phù hợp với cấu trúc dữ liệu. Khi $g$ là entropy âm, độ
+phân kỳ Kullback--Leibler bảo toàn tính không âm của điểm lặp qua phép chiếu
+nhân tính $\nabla g^*=\exp$; cơ sở lý thuyết cho việc này trong các bài toán
+nghịch đảo tuyến tính được Csiszar~\cite{Csiszar91} thiết lập và được Lee và
+Seung~\cite{LeeSeung2001} vận dụng để xây dựng thuật toán cập nhật nhân cho
+phân rã ma trận không âm. Khi $g$ là dạng Mahalanobis, độ phân kỳ Bregman
+đóng vai trò tiền điều kiện hóa, là nguyên lý của các phương pháp học metric
+Mahalanobis như công trình của Xing và cộng sự~\cite{Xing2002}.
+Banerjee và cộng sự~\cite{Banerjee2005} chứng minh rằng lớp các thuật toán gom cụm dựa trên tâm cụm là trường hợp riêng của phương pháp gom cụm Bregman, trong đó mỗi thuật toán tương ứng với việc cực tiểu hóa một độ phân kỳ Bregman thích hợp. Như vậy, việc lựa chọn hàm sinh $g$ phù hợp với đặc trưng của bài toán và dữ liệu cho phép xây dựng thước đo khoảng cách thích hợp, từ đó nâng cao hiệu quả của các thuật toán trong tối ưu hóa và học máy.
+
+
+\subsubsection*{Hàm Legendre và độ phân kỳ Bregman}
+
+%Trong phần này, $U$ là không gian Hilbert thực và $g\colon U\to(-\infty,+\infty]$ là một hàm chính thường (tức $\operatorname{dom}g\neq\emptyset$), nửa liên tục dưới và lồi.
+
+\begin{definition}[Hàm Legendre~(xem~\cite{BBC01})]\label{def:legendre}
+Cho $g: U\to(-\infty,+\infty]$ là hàm lồi, chính thường, nửa liên tục dưới
+với $\operatorname{int}(\operatorname{dom}g)\neq\emptyset$. Hàm $g$ được gọi là
+hàm Legendre nếu thỏa mãn đồng thời hai điều kiện sau:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item %\textup{(Trơn cốt yếu)} 
+  $g$ khả vi trên
+        $\operatorname{int}(\operatorname{dom}g)$ và
+        $\|\nabla g(x^{k})\|\to\infty$ với mọi dãy
+        $\{x^k\}\subset\operatorname{int}(\operatorname{dom}g)$
+        thỏa $x^k\to x\in\partial\operatorname{dom}g$;
+  \item %\textup{(Lồi chặt cốt yếu)} 
+  %$g$ lồi chặt trên $\operatorname{int}(\operatorname{dom}g)$. 
+  $g$ lồi chặt trên mọi tập lồi con của $\operatorname{dom}\partial g$.% mà $g$ khả vi trên đó.
+\end{enumerate}
+\end{definition}
+
+\begin{nhanxet}[xem~\cite{BBC01}]
+Với hàm Legendre $g$, gradient $\nabla g$ là song ánh, liên tục từ
+$\operatorname{int}(\operatorname{dom}g)$ lên
+$\operatorname{int}(\operatorname{dom}g^{*})$, với nghịch đảo
+$(\nabla g)^{-1}=\nabla g^{*}$, trong đó $g^{*}$ là liên hợp Fenchel
+của $g$.
+\end{nhanxet}
+
+\begin{definition}[Độ phân kỳ Bregman~(xem~\cite{Bregman67,CensorLent81,BBC03})]\label{def:breg}
+Cho $g: U\to(-\infty,+\infty]$ là hàm lồi và khả vi trên
+$\operatorname{int}(\operatorname{dom}g)$. Với $x\in\operatorname{dom}g$ và
+$y\in\operatorname{int}(\operatorname{dom}g)$, độ phân kỳ Bregman từ $x$
+đến điểm tham chiếu $y$ được định nghĩa là
+\begin{equation}\label{eq:breg}
+  D_{g}(x,y) := g(x) - g(y) - \langle\nabla g(y),\,x - y\rangle.
+\end{equation}
+Do $g$ lồi, theo bất đẳng thức dưới gradient~(Định nghĩa~\ref{def:convex_function}), ta có $D_g(x, y) \ge 0$ với mọi $x \in \operatorname{dom} g, y \in \operatorname{int} (\operatorname{dom} g)$.
+Nếu $g$ lồi chặt thì $D_{g}(x,y)=0\Leftrightarrow x=y$. Trong trường hợp
+đặc biệt $g=\dfrac{1}{2}\|\cdot\|^{2}$ ta có
+$D_{g}(x,y)=\dfrac{1}{2}\|x-y\|^{2}$.
+\end{definition}
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\linewidth]{N/Hinhve/C1/MinhhoaBregman.png}
+    \caption{Minh họa hình học của độ phân kỳ Bregman.}
+    \label{fig:placeholder}
+\end{figure}
+\begin{nhanxet}
+Độ phân kỳ Bregman thường không đối xứng: $D_{g}(x,y)\neq
+D_{g}(y,x)$. Đối số thứ hai là điểm tham chiếu; quy ước này ảnh hưởng đến
+định nghĩa phép chiếu Bregman và được giữ nhất quán trong toàn bộ đồ án.
+\end{nhanxet}
+
+\begin{bode}[Đồng nhất thức ba điểm~(xem~\cite{ChenTeboulle1993})]\label{lem:3pt}
+Với mọi $x\in\operatorname{dom}g$ và $y,z\in\operatorname{int}(\operatorname{dom}g)$,
+\begin{equation}\label{eq:3pt}
+  D_{g}(x,z) = D_{g}(x,y) + D_{g}(y,z)
+  + \langle\nabla g(y)-\nabla g(z),\,x-y\rangle.
+\end{equation}
+\end{bode}
+
+\begin{proof}
+Khai triển vế phải theo Định nghĩa~\ref{def:breg}:
+\begin{align*}
+  &D_g(x,y) + D_g(y,z) + \langle\nabla g(y)-\nabla g(z), x-y\rangle \\
+  &= \bigl[g(x)-g(y)-\langle\nabla g(y),x-y\rangle\bigr]
+   + \bigl[g(y)-g(z)-\langle\nabla g(z),y-z\rangle\bigr]\\
+   &\qquad \qquad \qquad \qquad \qquad \qquad~~~~~+ \langle\nabla g(y)-\nabla g(z),x-y\rangle.
+\end{align*}
+Rút gọn biểu thức, $\langle\nabla g(z), y-z\rangle + \langle\nabla g(z), x-y\rangle
+= \langle\nabla g(z), x-z\rangle$, ta thu được:
+$g(x)-g(z)-\langle\nabla g(z),x-z\rangle = D_g(x,z).$
+\end{proof}
+
+\begin{nhanxet}
+Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$, đồng nhất thức ba điểm trở thành đẳng thức khai triển bình phương chuẩn:
+$$\|x-z\|^{2}=\|x-y\|^{2}+\|y-z\|^{2}+2\langle y-z,x-y\rangle.$$
+\end{nhanxet}
+
+\paragraph{Giả thiết về không gian đầu vào.} Trong toàn bộ đồ án, hàm sinh
+$g:U\to\mathbb{R}$ trên không gian miền $U$ được yêu cầu thỏa mãn điều kiện
+sau:
+
+\begin{giathiet}\label{ass:g}
+Cho $g:U\to\mathbb{R}$ là hàm Legendre với $\operatorname{dom}g=U$, thuộc lớp
+$C^{1}$ và tồn tại các hằng số $0<\sigma\leq L<\infty$ sao cho:
+\begin{equation}\label{eq:sandwich}
+  \dfrac{\sigma}{2}\|x-y\|^{2}\ \leq\ D_{g}(x,y)\ \leq\ \dfrac{L}{2}\|x-y\|^{2}
+  \quad\text{với mọi } x,y\in U.
+\end{equation}
+Ngoài ra $\nabla g$ liên tục theo dãy yếu trên các tập bị chặn.
+\end{giathiet}
+
+Bất đẳng thức trái trong~\eqref{eq:sandwich} tương đương với $g$ là
+$\sigma$-lồi mạnh; bất đẳng thức phải tương đương với $g$ là $L$-trơn
+(tức $\nabla g$ là $L$-Lipschitz). Hai điều kiện này còn kéo theo
+$\nabla g^{*}$ là $\dfrac{1}{\sigma}$-Lipschitz và:
+\begin{equation}\label{eq:dual-sandwich}
+  D_{g}(x,y)\ \leq\ \dfrac{1}{2\sigma}\|\nabla g(x)-\nabla g(y)\|^{2}
+  \quad\text{với mọi } x,y\in U.
+\end{equation}
+
+\begin{nhanxet}
+Điều kiện $\nabla g$ liên tục theo dãy yếu trên các tập bị chặn tự động
+được thỏa mãn trong không gian hữu hạn chiều (vì hội tụ yếu chính là hội tụ mạnh trong $\mathbb{R}^{n}$) và với $g=\dfrac{1}{2}\|\cdot\|^{2}$ vì
+$\nabla g = I$.
+\end{nhanxet}
+\noindent Giả thiết~\ref{ass:g} được thỏa mãn bởi ba lớp hàm sinh tiêu biểu:
+\begin{itemize}
+   \item {Hàm bình phương chuẩn:} $g(u)=\dfrac{1}{2}\|u\|^{2}$,
+        $D_{g}(x,y)=\dfrac{1}{2}\|x-y\|^{2}$, $\sigma=L=1$. Đây là trường hợp khoảng cách Euclid thông thường.
+  \item \text{Hàm Mahalanobis:} $g(u)=\dfrac{1}{2}\langle u,Au\rangle$
+        với $A$ tự liên hợp xác định dương, khi đó
+        $\sigma=\lambda_{\min}(A)$ và $L=\lambda_{\max}(A)$.
+        Hàm này đóng vai trò tiền điều kiện cho dữ liệu bất đẳng hướng,
+        giúp giảm số vòng lặp trên các bài toán có số điều kiện lớn.
+  \item \text{Hàm entropy:} $g(u)=\sum_{i}(u_{i}\ln u_{i} - u_i)$ trên
+        $\operatorname{int}\mathbb{R}_{+}^{n}$, sinh ra các bước cập nhật
+        nhân và bảo toàn tính không âm của điểm lặp. Bất đẳng thức
+        kẹp~\eqref{eq:sandwich} chỉ thỏa mãn trên các tập con bị chặn
+        của $\operatorname{int}\mathbb{R}_{+}^{n}$; trường hợp này xử lý trong Nhận xét~\ref{rem:entropy}.
+\end{itemize}
+
+
+\subsubsection*{Phép chiếu Bregman}
+
+\begin{definition}[Phép chiếu Bregman~(xem~\cite{BBC03,ReichSabach10})]\label{def:bregproj}
+Cho $K\subseteq U$ là tập đóng lồi khác rỗng với
+$K\cap\operatorname{int}(\operatorname{dom}g)\neq\emptyset$ và
+$y\in\operatorname{int}(\operatorname{dom}g)$.
+\begin{itemize}
+  \item %(backward projection)
+  Phép chiếu Bregman ngược của $y$ lên $K$~(trong đó $y$ đóng vai trò điểm tham chiếu) là:
+        \begin{equation}
+          \overleftarrow{\Pi}^{g}_{K}(y)
+          := \argmin_{x\in K} D_{g}(x,y).
+        \end{equation}
+  \item % (forward projection) 
+  Phép chiếu Bregman xuôi của $y$ lên $K$~ (trong đó các điểm $q\in K$ đóng vai trò điểm tham chiếu) là:
+        \begin{equation}
+          \overrightarrow{\Pi}^{g}_{K}(y):= \argmin_{q\in K} D_{g}(y,q).
+        \end{equation}
+\end{itemize}
+Dưới Giả thiết~\ref{ass:g}, hàm $x\mapsto D_{g}(x,y)$ là lồi,
+nửa liên tục dưới yếu và do $D_{g}(x,y)\geq\frac{\sigma}{2}\|x-y\|^{2}\to+\infty$ 
+khi $\|x\|\to\infty$;
+theo định lý tồn
+tại cực tiểu trên không gian Hilbert~\cite{HornBC}, nghiệm cực
+tiểu tồn tại trên tập lồi đóng $K$. Tính $\sigma$-lồi mạnh đảm
+bảo nghiệm là duy nhất.
+Khi $g=\dfrac{1}{2}\|\cdot\|^{2}$, cả hai phép chiếu Bregman đều trùng với
+phép chiếu metric $P_{K}$ thông thường.
+\end{definition}
+
+%Bổ đề sau đây là nền tảng phân tích hội tụ của các thuật toán Bregman, đóng vai trò tương tự như Bổ đề~\ref{lem:projection_properties} trong hình học Euclid.
+
+\begin{bode}[Bất đẳng thức biến phân và bất đẳng thức Pytago Bregman~(xem~\cite{ReichSabach10})]
+\label{lem:pyth}
+Cho $K$ như trong Định nghĩa~\ref{def:bregproj}, $y\in\operatorname{int}
+\operatorname{dom}g$ và $\bar{x}=\overleftarrow{\Pi}^{g}_{K}(y)$. Khi đó
+\begin{align}
+  &\langle\nabla g(y)-\nabla g(\bar{x}),\,x-\bar{x}\rangle \leq 0
+   \quad\text{với mọi }x\in K, \label{eq:vi}\\
+  &D_{g}(x,\bar{x})+D_{g}(\bar{x},y) \leq D_{g}(x,y)
+   \quad\text{với mọi }x\in K. \label{eq:pyth}
+\end{align}
+\end{bode}
+
+\begin{proof}
+Hàm $x\mapsto D_{g}(x,y)$ có gradient $\nabla g(x)-\nabla g(y)$ nên điều
+kiện tối ưu bậc nhất của $\bar{x}$ trên tập lồi $K$ là
+$\langle\nabla g(\bar{x})-\nabla g(y),x-\bar{x}\rangle\geq 0$ với mọi $x\in K$,
+tức là~\eqref{eq:vi}. Áp dụng đồng nhất thức ba điểm
+(Bổ đề~\ref{lem:3pt}) với bộ $(x,\bar{x},y)$:
+\begin{equation}
+  D_{g}(x,y)=D_{g}(x,\bar{x})+D_{g}(\bar{x},y)
+  +\langle\nabla g(\bar{x})-\nabla g(y),x-\bar{x}\rangle.
+\end{equation}
+Từ~\eqref{eq:vi}: $\langle \nabla g(y) - \nabla g(\bar{x}), x - \bar{x} \rangle \le 0$, tức $\langle \nabla g(\bar{x}) - \nabla g(y), x - \bar{x} \rangle \ge 0$ suy ra~\eqref{eq:pyth}.
+\end{proof}
+
+% ----------------------------------------------------------------
+\subsection{Một số bổ đề bổ trợ}\label{subsec:bodes}
+% ----------------------------------------------------------------
+
+
+\begin{bode}[Phép chiếu Bregman ngược lên nửa không gian]
+\label{lem:halfspace}
+Cho $a\in U\setminus\{0\}$, $b\in\mathbb{R}$,
+$H=\{u\in U:\langle a,u\rangle\leq b\}$ và
+$y\in\operatorname{int}(\operatorname{dom}g)$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item Nếu $\langle a,y\rangle\leq b$ thì $\overleftarrow{\Pi}^{g}_{H}(y)=y$.
+  \item Nếu $\langle a,y\rangle>b$ thì
+        \begin{equation}
+          \overleftarrow{\Pi}^{g}_{H}(y)
+          =\nabla g^{*}\!\bigl(\nabla g(y)-\lambda^{*}a\bigr),
+        \end{equation}
+        trong đó $\lambda^{*}>0$ là nghiệm duy nhất của hàm: % giảm nghiêm ngặt
+        \begin{equation}\label{eq:lambda}
+          \varphi(\lambda)
+          :=\bigl\langle a,\,\nabla g^{*}(\nabla g(y)-\lambda a)\bigr\rangle
+            -b.
+        \end{equation}
+        Ngoài ra $\langle a,\overleftarrow{\Pi}^{g}_{H}(y)\rangle=b$ và
+        $\nabla g\bigl(\overleftarrow{\Pi}^{g}_{H}(y)\bigr)-\nabla g(y)
+        =-\lambda^{*}a$.
+\end{enumerate}
+\end{bode}
+
+\begin{proof}
+Phần~(i) hiển nhiên. Với phần~(ii), cực tiểu hóa $D_{g}(x,y)$ trên $H$ bằng
+điều kiện KKT cho bài toán
+$\min_{x}\{g(x)-\langle\nabla g(y),x\rangle:\langle a,x\rangle\leq b\}$:
+\[
+  \nabla g(x)-\nabla g(y)+\mu a=0,\quad
+  \mu\geq 0,\quad \mu(\langle a,x\rangle-b)=0.
+\]
+Suy ra $x=\nabla g^{*}(\nabla g(y)-\mu a)$. Vì $y\notin H$, nghiệm $x$ không thể
+nằm trong phần trong của $H$, do đó ràng buộc: $\mu=\lambda^{*}>0$
+và $\langle a,x\rangle=b$, tức $\lambda^{*}$ là một nghiệm của $\varphi(\lambda)=0$.
+
+%Để thấy nghiệm này là duy nhất, ta chỉ ra $\varphi$ giảm nghiêm ngặt. 
+Với $\lambda_{1}\neq\lambda_{2}$, đặt $\xi_{i}=\nabla g(y)-\lambda_{i}a$, ta có:
+$\xi_{1}-\xi_{2}=(\lambda_{2}-\lambda_{1})a$ và
+\begin{equation}\label{eq:loinghiemngat}
+    \varphi(\lambda_{1})-\varphi(\lambda_{2})
+=\langle a,\nabla g^{*}(\xi_{1})-\nabla g^{*}(\xi_{2})\rangle
+=\dfrac{1}{\lambda_{2}-\lambda_{1}}\,\langle\xi_{1}-\xi_{2},\nabla g^{*}(\xi_{1})-\nabla g^{*}(\xi_{2})\rangle.
+\end{equation}
+Vì $g$ là hàm Legendre, $g^{*}$ lồi chặt nên $\nabla g^{*}$ đơn điệu nghiêm
+ngặt, tức tích trong ở vế phải của~\eqref{eq:loinghiemngat} luôn dương; do đó biểu thức trên cùng dấu với
+$\dfrac{1}{\lambda_2-\lambda_1}$ hay $\varphi(\lambda_1) - \varphi(\lambda_2)$
+cùng dấu với $\lambda_2 - \lambda_1$. Suy ra $\varphi$ giảm nghiêm ngặt nên nếu nghiệm của $\varphi(\lambda)=0$ tồn tại thì nó là duy nhất.
+
+Theo Giả thiết~\ref{ass:g}, $g$ là $L$-trơn nên $g^{*}$ là
+$\frac1L$-lồi mạnh, $\nabla g^{*}$ là $\frac1L$-đơn điệu mạnh. Với
+$\eta=\nabla g(y)$, $\xi=\nabla g(y)-\lambda a$ ($\xi-\eta=-\lambda a$):
+\[
+-\lambda\bigl(\varphi(\lambda)-\varphi(0)\bigr)
+=\langle\xi-\eta,\nabla g^{*}(\xi)-\nabla g^{*}(\eta)\rangle
+\geq\frac1L\|\xi-\eta\|^{2}=\frac{\lambda^{2}}{L}\|a\|^{2},
+\]
+nên $\varphi(\lambda)\leq\varphi(0)-\frac{\lambda}{L}\|a\|^{2}\to-\infty$ khi
+$\lambda\to\infty$. Mặt khác $\varphi(0)=\langle a,y\rangle-b>0$ vì $y\notin H$.
+Do $\varphi$ liên tục, giảm từ giá trị dương xuống $-\infty$, tồn tại duy nhất
+$\lambda^{*}\in(0,\infty)$ với $\varphi(\lambda^{*})=0$.
+
+Cuối cùng, tác động $\nabla g$ vào hai vế của
+$x=\nabla g^{*}(\nabla g(y)-\lambda^{*}a)$ và áp dụng
+$\nabla g\circ\nabla g^{*}=\mathrm{Id}$, ta thu được
+$\nabla g(\overleftarrow{\Pi}^{g}_{H}(y))-\nabla g(y)=-\lambda^{*}a$.
+\end{proof}
+
+
+\noindent Dạng tường minh của $\varphi$ và $\nabla g^{*}$ với một số hàm sinh:
+\begin{itemize}
+  \item \text{Hàm bình phương chuẩn:} $g(u)= \dfrac{1}{2}\|u\|^2, ~\nabla g(y)=y$, $\nabla g^{*}(\xi)=\xi$
+        nên: 
+        \begin{equation}
+            \overleftarrow{\Pi}^{g}_{H}(y)=y-\lambda^{*}a ~~\text{với}~~
+        \lambda^{*}=\dfrac{(\langle a,y\rangle-b)}{\|a\|^{2}}.
+        \end{equation}
+        Đây chính là công thức chiếu trực giao lên nửa không gian.
+  \item \text{Hàm entropy âm:} $g(u)=\sum_{i}(u_{i}\ln u_{i} - u_i)$,
+        $\nabla g^{*}(\xi)_{i}=e^{\xi_{i}}$ nên phép chiếu có dạng nhân, bảo toàn tính không âm:
+        \begin{equation}
+            \overleftarrow{\Pi}_H^g(y) = \nabla g^*(\nabla g(y) - \lambda^* a) = (y_i \cdot e^{-\lambda^* a_i})_i.
+        \end{equation}
+  \item \text{Hàm Mahalanobis:} $g(u)=\dfrac{1}{2}\langle u,Au\rangle$,
+        $\nabla g^{*}(\xi)=A^{-1}\xi$ nên phép chiếu có dạng:
+        \begin{equation}
+            \overleftarrow{\Pi}^{g}_{H}(y)=y-\lambda^{*}A^{-1}a, ~~\lambda^* = \frac{\langle a, y \rangle - b}{\langle a, A^{-1}a \rangle}.
+        \end{equation}
+        (Giải phương trình $\varphi(\lambda) = \langle a, A^{-1}(Ay - \lambda a) \rangle - b = \langle a, y \rangle - \lambda \langle a, A^{-1}a \rangle - b = 0$ để tìm $\lambda^{*}$.)
+\end{itemize}
+
+
+%\subsubsection*{Nguyên lý Opial Bregman}
+
+%Nguyên lý Opial cổ điển (Opial, 1967) là công cụ chuẩn để chứng minh hội tụ yếu trong không gian Hilbert. Phiên bản Bregman dưới đây sẽ thay thế nó trong phân tích hội tụ yếu của thuật toán B-iHPM.
+
+\begin{bode}[Nguyên lý Opial cổ điển~(xem~\cite{opial})]\label{lem:opial_classic}
+Cho $U$ là không gian Hilbert thực và $\{u^{k}\}\subset U$ sao cho tồn tại tập
+đóng lồi khác rỗng $\mathcal{S}\subseteq U$ thỏa mãn:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item với mọi $w\in\mathcal{S}$, $\lim_{k\to\infty}\|u^{k}-w\|$ tồn tại;
+  \item mọi điểm tụ yếu của $\{u^{k}\}$ đều thuộc $\mathcal{S}$.
+\end{enumerate}
+Khi đó $\{u^{k}\}$ hội tụ yếu tới một điểm $\bar{u}\in\mathcal{S}$.
+\end{bode}
+
+\begin{bode}[Nguyên lý Opial Bregman~(xem~\cite{ReichSabach10})]\label{lem:opial_bregman}
+Cho $\{u^{k}\}\subset\operatorname{int}(\operatorname{dom}g)$ bị chặn và
+$\mathcal{S}\subseteq\operatorname{int}(\operatorname{dom}g)$ là tập đóng lồi
+khác rỗng. Giả sử dưới Giả thiết~\ref{ass:g}:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $\lim_{k\to\infty}D_{g}(p,u^{k})$ tồn tại với mọi
+        $p\in\mathcal{S}$;
+  \item mọi điểm tụ yếu theo dãy của $\{u^{k}\}$ đều thuộc $\mathcal{S}$.
+\end{enumerate}
+Khi đó $\{u^{k}\}$ hội tụ yếu đến một điểm của $\mathcal{S}$.
+\end{bode}
+
+\begin{proof}
+Với $p,q\in\mathcal{S}$, ta có
+\[
+  D_{g}(p,u^{k})-D_{g}(q,u^{k})
+  =g(p)-g(q)-\langle\nabla g(u^{k}),p-q\rangle,
+\]
+nên từ (i) giới hạn $\ell(p,q):=\lim_{k\to\infty}\langle\nabla g(u^{k}),p-q\rangle$
+tồn tại với mọi $p,q\in\mathcal{S}$. Cho $\bar{u},\bar{v}\in\omega_{w}(u^{k})$; theo~\textup{(ii)}
+thì $\bar{u},\bar{v}\in\mathcal{S}$.
+Từ tính liên tục yếu theo dãy của $\nabla g$ (Giả thiết~\ref{ass:g}):
+\begin{align*}
+  u^{k_{i}}\rightharpoonup\bar{u}
+  &\;\Rightarrow\;
+  \langle\nabla g(u^{k_{i}}),\,\bar{u}-\bar{v}\rangle
+  \to\langle\nabla g(\bar{u}),\,\bar{u}-\bar{v}\rangle
+  =\ell(\bar{u},\bar{v}),\\
+  u^{m_{i}}\rightharpoonup\bar{v}
+  &\;\Rightarrow\;
+  \langle\nabla g(u^{m_{i}}),\,\bar{u}-\bar{v}\rangle
+  \to\langle\nabla g(\bar{v}),\,\bar{u}-\bar{v}\rangle
+  =\ell(\bar{u},\bar{v}).
+\end{align*}
+Trừ hai đẳng thức trên theo vế, ta có:
+\[
+  \langle\nabla g(\bar{u})-\nabla g(\bar{v}),\,\bar{u}-\bar{v}\rangle=0.
+\]
+Vì $g$ lồi chặt (Giả thiết~\ref{ass:g})
+nên $\nabla g$ đơn điệu chặt
+$\Rightarrow$ $\bar{u}=\bar{v}$.
+
+\noindent Vậy $\omega_{w}(u^{k})=\{\bar{u}\}\subset\mathcal{S}$;
+kết hợp với $\{u^{k}\}$ bị chặn suy ra
+$u^{k}\rightharpoonup\bar{u}$. 
+%Vậy %$\{u^{k}\}$ có duy nhất một điểm tụ yếu và do bị chặn nên hội tụ yếu.
+\end{proof}
+
+%\subsubsection{Các bổ đề hội tụ dãy số}
+
+\begin{bode}[xem~\cite{Ta1}]\label{lem:seq1}
+Nếu $a_{k},b_{k}\geq 0$ thỏa mãn $a_{k+1}\leq a_{k}+b_{k}$ với mọi $k$ và
+$\sum_{k=1}^{\infty}b_{k}<\infty$, thì $\lim_{k\to\infty}a_{k}$ tồn tại.
+\end{bode}
+
+\begin{bode}[xem~\cite{mainge1,xulemma}]\label{lem:seq_contraction}
+Cho $\{a_{k}\}$ và $\{c_{k}\}$ là các dãy số thực không âm, $\{\delta_{k}\}$
+là dãy trong $(0,1)$, $\{b_{k}\}$ là dãy số thực, thỏa mãn:
+\begin{equation}
+  a_{k+1}\leq(1-\delta_{k})a_{k}+b_{k}+c_{k},\quad\forall\,k\geq 1,~~\sum_{k=1}^{\infty}c_{k}<\infty.
+\end{equation}
+Khi đó:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item Nếu $b_{k}\leq\delta_{k}M$ với một hằng số $M\geq 0$, thì $\{a_{k}\}$
+        bị chặn.
+  \item Nếu $\sum_{k=1}^{\infty}\delta_{k}=\infty$ và
+        $\limsup_{k\to\infty}b_{k}/\delta_{k}\leq 0$, thì
+        $\lim_{k\to\infty}a_{k}=0$.
+\end{enumerate}
+\end{bode}
+
+%\begin{bode}[Bổ đề Maingé~(xem~\cite{mainge})]\label{lem:mainge}
+%Cho $\{\Gamma_{n}\}$ là dãy số thực không giảm tại vô cực (tức tồn tại dãy con $\{\Gamma_{n_{j}}\}$ với $\Gamma_{n_{j}}<\Gamma_{n_{j}+1}$ với mọi $j\geq 0$). Định nghĩa
+%\[
+%  \tau(n)=\max\{k\leq n:\Gamma_{k}<\Gamma_{k+1}\},\quad n\geq n_{0}.
+%\]
+%Khi đó $\{\tau(n)\}$ không giảm, $\lim_{n\to\infty}\tau(n)=\infty$, và với mọi $n\geq n_{0}$,
+%\[
+ % \max\{\Gamma_{\tau(n)},\,\Gamma_{n}\}\leq\Gamma_{\tau(n)+1}.
+%\]
+%\end{bode}
+
+\begin{bode}[Bổ đề Maingé--López~(xem~\cite{mainge1})]\label{lem:seq2}
+Cho $\{s_{k}\}\subset[0,\infty)$ thỏa mãn với mọi $k$:
+\[
+  s_{k+1}\leq(1-\alpha_{k})s_{k}+\alpha_{k}\beta_{k},\quad
+  s_{k+1}\leq s_{k}-\zeta_{k}+\delta_{k},
+\]
+trong đó $\alpha_{k}\in(0,1)$, $\zeta_{k}\geq 0$,
+$\beta_{k},\delta_{k}\in\mathbb{R}$, $\sum_{k}\alpha_{k}=\infty$,
+$\delta_{k}\to 0$, và với mọi dãy con $\{k_{i}\}$,
+$\lim_{i}\zeta_{k_{i}}=0\Rightarrow\limsup_{i}\beta_{k_{i}}\leq 0$.
+Khi đó $s_{k}\to 0$.
+\end{bode}
+%Bổ đề Fejér nhiễu
+\begin{bode}\label{lem:boot}
+Cho $a_{k}\geq 0$ thỏa mãn $a_{k+1}\leq a_{k}+c_{k}\sqrt{a_{k}}+e_{k}^{2}$
+với $c_{k},e_{k}\geq 0$, $\sum_{k}c_{k}<\infty$ và $\sum_{k}e_{k}<\infty$.
+Khi đó $\{a_{k}\}$ bị chặn và $\lim_{k}a_{k}$ tồn tại.
+\end{bode}
+
+\begin{proof}
+Đặt $r_{k}=\sqrt{a_{k}}$. Từ
+$r_{k+1}^{2}\leq r_{k}^{2}+c_{k}r_{k}+e_{k}^{2}
+\leq(r_{k}+\tfrac{c_{k}}{2})^{2}+e_{k}^{2}$,
+dùng $\sqrt{s^{2}+t^{2}}\leq s+t$ được
+$r_{k+1}\leq r_{k}+\tfrac{c_{k}}{2}+e_{k}$.
+Vì $\sum_{k}(\tfrac{c_{k}}{2}+e_{k})<\infty$, Bổ đề~\ref{lem:seq1} áp dụng
+cho $r_{k}$ cho $\sup_{k}r_{k}<\infty$ và $\lim_{k}r_{k}$ tồn tại, suy ra
+$\{a_{k}\}$ bị chặn và $\lim_{k}a_{k}$ tồn tại.
+\end{proof}
+
+%\begin{nhanxet}\label{rem:boot_role}
+%Bổ đề~\ref{lem:boot} đóng vai trò trung tâm trong phân tích hội tụ yếu của
+%thuật toán B-iHPM. Cụ thể, do bước quán tính $w^{k}=u^{k}+\beta_{k}(u^{k}-u^{k-1})$
+%đưa vào nhiễu $O(\varepsilon_{k})$, đại lượng
+%$D_{g}(u^{*},u^{k+1})\leq D_{g}(u^{*},w^{k})\leq
+%D_{g}(u^{*},u^{k})+c_{k}\sqrt{D_{g}(u^{*},u^{k})}+e_{k}^{2}$
+%chính xác là dạng bất đẳng thức trong Bổ đề~\ref{lem:boot}, với $c_{k}=L\sqrt{2/\sigma}\,\varepsilon_{k}$ và $e_{k}=\sqrt{L/2}\,\varepsilon_{k}$.
+%\end{nhanxet}
+
+% ----------------------------------------------------------------
+
+% ----------------------------------------------------------------
+
+% ================================================================
+\section{Bài toán chấp nhận tách trong học máy}\label{sec:sfp_ml}
+% ================================================================
+Sự phát triển nhanh chóng của học máy đã dẫn đến sự xuất hiện của nhiều bài toán có quy mô lớn, cấu trúc phức tạp và chứa đựng các ràng buộc đa dạng. Bài toán chấp nhận tách (SFP) được đề xuất như một công cụ toán học mạnh mẽ giải quyết các vấn đề trên. Phương pháp này cung cấp một cách nhìn thống nhất để mô hình hóa các bài toán học máy thông qua việc kết hợp các ràng buộc trong những không gian khác nhau. Nhờ đó, nhiều bài toán học máy vốn khác biệt về hình thức có thể được đưa về cùng một khuôn dạng toán học, tạo điều kiện thuận lợi cho việc phân tích lý thuyết và phát triển các thuật toán giải hiệu quả.
+% ----------------------------------------------------------------
+\subsection{Bài toán chấp nhận tách và các mở rộng}
+% ----------------------------------------------------------------
+
+\begin{definition}[Bài toán chấp nhận tách (SFP,~\cite{censor2})]
+Cho $U$ và $V$ là các không gian Hilbert thực, $C\subseteq U$ và $D\subseteq V$
+là các tập lồi đóng khác rỗng, và $T:U\to V$ là toán tử tuyến tính bị chặn.
+Bài toán chấp nhận tách được định nghĩa:
+\begin{equation}
+  \text{Tìm}\quad u^{*}\in C\quad\text{sao cho}\quad Tu^{*}\in D.
+\end{equation}
+\end{definition}
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\linewidth]{Hinhve/C1/MinhhoaSFP.png}
+    \caption{Minh họa bài toán chấp nhận tách với toán tử $T$.}
+    \label{fig:SFP}
+\end{figure}
+Bài toán SFP do Censor và Elfving~\cite{censor2} giới thiệu năm 1994 nhằm mô hình hóa các bài toán nghịch đảo trong phục hồi pha và tái tạo ảnh y tế. Sau đó bài toán này đã tìm thấy nhiều ứng dụng quan trọng trong xạ trị điều biến cường độ~(\cite{censor4,censor3}). Đặc điểm nổi bật của SFP là các ràng buộc được chia thành hai nhóm, thuộc về hai không gian khác nhau và liên kết qua một toán tử, phản ánh tình huống thực tiễn khi dữ liệu và mô hình tồn tại trên các không gian khác nhau.
+
+Mặc dù bài toán SFP cổ điển đã cho thấy tính hiệu quả trong nhiều lĩnh vực ứng
+dụng, các bài toán phát sinh trong thực tế thường có cấu trúc phức tạp hơn và
+không chỉ giới hạn trong các mô hình tuyến tính hay đơn mục tiêu. Vì vậy, nhiều
+hướng mở rộng của bài toán SFP đã được nghiên cứu nhằm đáp ứng những yêu cầu
+thực tiễn:
+\begin{itemize}
+  \item \textbf{Bài toán chấp nhận tách đa tập~(MSFP,~\cite{censor4}):} Tìm $u^{*}\in\bigcap_{i}C_{i}$ sao cho
+        $Tu^{*}\in\bigcap_{j}D_{j}$, mô hình hóa các bài toán với nhiều nhóm
+        ràng buộc đồng thời.
+  \item \textbf{Bài toán chấp nhận tách phi tuyến~(NSFP,~\cite{li}):} Thay toán tử tuyến tính $T$ bằng ánh xạ phi tuyến
+        $T_{j}$, mở rộng phạm vi ứng dụng trong học máy~\cite{li}.
+  \item \textbf{Bài toán chấp nhận tách phi tuyến đa tập đầu ra~(NSFP-MOS,~\cite{li}):} Kết hợp cả hai hướng trên, đây là mô hình trọng tâm của đồ án.
+\end{itemize}
+
+% ----------------------------------------------------------------
+\subsection{Bài toán chấp nhận tách phi tuyến đa tập đầu ra}
+% ----------------------------------------------------------------
+
+\begin{definition}[Bài toán NSFP--MOS~(xem~\cite{li})]\label{def:nsfpmos}
+Cho $C\subseteq U$ là tập lồi đóng khác rỗng, $V_{j}$ là các không gian
+Hilbert, $D_{j}\subseteq V_{j}$ là các tập lồi đóng khác rỗng và
+$T_{j}:U\to V_{j}$ là các ánh xạ lồi phi tuyến.
+Bài toán chấp nhận tách phi tuyến đa tập đầu ra (NSFP--MOS) được định nghĩa:
+\begin{equation}\label{eq:nsfpmos}
+  \text{Tìm}\quad u^{*}\in C\quad\text{sao cho}\quad T_{j}u^{*}\in D_{j}
+  \quad\text{với mọi}\quad j=1,\ldots,m.
+\end{equation}
+Tập nghiệm ký hiệu là
+$\mathcal{S}:=\{u^{*}\in C:T_{j}u^{*}\in D_{j},\ j=1,\ldots,m\}.$
+\end{definition}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{Hinhve/C1/Minhhoansfpmos.png}
+    \caption{Minh họa bài toán NSFP--MOS.}
+    \label{fig:nsfpmoss}
+\end{figure}
+
+So với SFP cổ điển, bài toán NSFP--MOS cho phép đồng thời xử lý nhiều ràng buộc
+đầu ra qua các ánh xạ phi tuyến độc lập, từ đó bao hàm nhiều mô hình quan trọng
+trong tối ưu hóa và học máy. Khi $m=1$ và $T_1$ tuyến tính, bài toán
+\eqref{eq:nsfpmos} thu về SFP cổ điển.
+
+\noindent Giả thiết đầy đủ về dữ liệu bài toán~\eqref{eq:nsfpmos} được phát
+biểu dưới đây.
+Với mỗi $j$, $K_{j}\subseteq V_{j}$ là nón dương đóng tự đối ngẫu theo
+Định nghĩa~\ref{def:positive_cone}, với thứ tự cảm sinh
+$y\preceq_{K_{j}}y'\Leftrightarrow y'-y\in K_{j}$.
+\begin{giathiet}\label{ass:data}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item $\mathcal{S}\neq\emptyset$.
+  \item Với mỗi $j$, $D_{j}\subseteq V_{j}$ khác rỗng, đóng, lồi và
+        free disposal theo $K_{j}$, tức là $D_{j}+(-K_{j})=D_{j}$.
+  \item Mỗi $T_{j}:U\to V_{j}$ là $K_{j}$-lồi (tức là
+        $T_{j}(\lambda u+(1-\lambda)u')\preceq_{K_{j}}\lambda T_{j}u+(1-\lambda)T_{j}u' \text{ với mọi } u, u' \in U \text{ và } \lambda\in[0,1])$, liên tục khả vi Fréchet, với $\nabla T_{j}$ bị
+        chặn trên các tập bị chặn.
+\end{enumerate}
+\end{giathiet}
+
+\begin{nhanxet}
+Điều kiện~(b) đảm bảo phần dư phép chiếu $r_j(v) = v - P_{D_j}(v)$ nằm trong
+nón $K_j$ (theo Bổ đề~\ref{lem:projection_residual}), là điều kiện để xây dựng siêu phẳng phân tách trong Chương~\ref{chapter:ppchieu}.
+
+\end{nhanxet}
+%Điều kiện~(c) đảm bảo gradient của hàm mục tiêu liên tục Lipschitz  trên các tập bị chặn, làm cơ sở cho việc phân tích hội tụ.
+% ----------------------------------------------------------------
+\subsection{Phương pháp chiếu siêu phẳng có quán tính và hướng mở rộng}
+% ----------------------------------------------------------------
+Để giải bài toán NSFP--MOS~\eqref{eq:nsfpmos}, TS. Trần Ngọc Thăng và các cộng
+sự~\cite{thang2025hyperplane} đã đề xuất phương pháp chiếu siêu phẳng
+có quán tính~(iHPM). Ý tưởng cốt lõi là đưa bài toán~\eqref{eq:nsfpmos} về
+bài toán tối ưu $\min_{u\in C}\Phi(u)$ với hàm mục tiêu:
+\begin{equation}\label{eq:merit_intro}
+  \Phi(u):=\dfrac{1}{2}\sum_{j=1}^{m}\|T_{j}u-P_{D_{j}}(T_{j}u)\|^{2},
+\end{equation}
+hàm này lồi, khả vi và $u^* \in C,~~\Phi(u^*)=0 \iff u^* \in \mathcal{S}$. Tại mỗi
+bước lặp, từ điểm quán tính $w^{k}=u^{k}+\beta_{k}(u^{k}-u^{k-1})$, thuật
+toán xây dựng siêu phẳng phân tách:
+\begin{equation}\label{eq:hyperplane_intro}
+  H_{k}:=\bigl\{u\in U:\Phi(w^{k})+\langle\nabla\Phi(w^{k}),u-w^{k}\rangle\leq 0\bigr\},
+\end{equation}
+siêu phẳng này luôn chứa $\mathcal{S}$, rồi cập nhật nghiệm bằng phép chiếu
+metric (Định nghĩa~\ref{def:metric_projection}) lên giao $C\cap H_{k}$:
+\begin{equation}\label{eq:ihpm_intro}
+  u^{k+1}=P_{C\cap H_{k}}(w^{k})  =\operatorname*{arg\,min}_{u\in C\cap H_{k}}\|w^{k}-u\|.
+\end{equation}
+Tính hội tụ yếu của dãy $\{u^{k}\}$ sinh bởi~\eqref{eq:ihpm_intro} được chứng
+minh dựa trên hai tính chất cơ bản của phép chiếu metric
+(Bổ đề~\ref{lem:projection_properties}) và trên việc kiểm soát chuẩn
+$\|u^{k}-u^{*}\|$ với $u^{*}\in\mathcal{S}$.
+ 
+Có thể thấy khoảng cách Euclid xuất hiện trong thuật toán iHPM ở hai vị trí
+có vai trò cấu trúc khác nhau: một là ở không gian đầu ra $V_{j}$, qua chính
+hàm mục tiêu~\eqref{eq:merit_intro}, dùng để đo mức độ vi phạm ràng buộc
+$T_{j}u\in D_{j}$; hai là ở không gian đầu vào $U$, qua phép chiếu trực giao
+$P_{C\cap H_{k}}$ trong bước cập nhật~\eqref{eq:ihpm_intro} và qua chuẩn
+$\|u^{k}-u^{*}\|$ dùng trong phân tích hội tụ. Ở vị trí thứ hai, việc dùng
+khoảng cách Euclid đồng nghĩa với việc xem mọi hướng trong không gian $U$ là
+``như nhau'', trong khi với nhiều bài toán thực tế, đặc biệt khi nghiệm có
+cấu trúc không âm, dạng phân phối xác suất hoặc dữ liệu mang tính bất đẳng
+hướng rõ rệt, một thước đo khoảng cách thích nghi với cấu trúc của tập ràng buộc $C$ thường mang lại bước chiếu đơn giản hơn và hội tụ ổn định hơn.
+
+Việc sử dụng phép chiếu Bregman thay cho phép chiếu metric đã được nghiên cứu trong các phương pháp chiếu. Censor và
+Lent~\cite{CensorLent81} đã sử dụng phép chiếu Bregman sinh bởi hàm entropy
+để xử lý các ràng buộc không âm trong bài toán tìm điểm chung của các tập
+lồi. Sau đó, Censor và Elfving~\cite{censor2} mở rộng ý tưởng này sang bài
+toán SFP trên không gian tích, còn Schopfer và cộng sự~\cite{Schopfer2008}
+tiếp tục tổng quát hóa sang không gian Banach. Những công trình này cho thấy
+phép chiếu Bregman là một công cụ hiệu quả để thay thế phép chiếu metric,
+đồng thời cho phép lựa chọn hình học phù hợp hơn với cấu trúc của bài toán.
+ 
+Độ phân kỳ Bregman $D_{g}$ sinh từ một hàm lồi Legendre $g$
+(Định nghĩa~\ref{def:breg}) chính là công cụ cho phép thay thế khoảng cách
+Euclid ở không gian đầu vào $U$ bằng một thước đo khoảng cách tổng quát hơn, thông
+qua phép chiếu Bregman $ \overleftarrow{\Pi}^{g}_{C}$ (Định nghĩa~\ref{def:bregproj}) thay cho
+phép chiếu metric $P_{C}$ và thông qua $D_{g}(u^{*},u^{k})$ thay cho
+$\tfrac{1}{2}\|u^{k}-u^{*}\|^{2}$ trong phân tích hội tụ. 
+Tuy nhiên, không thể thay khoảng cách Euclid ở cả hai vị trí trên.
+Nếu hàm mục tiêu~\eqref{eq:merit_intro} được định nghĩa lại bằng một độ
+phân kỳ Bregman ở không gian ảnh $V_{j}$, mỗi số hạng sẽ có dạng:
+\begin{equation*}
+  D_{g_{j}}\bigl(T_{j}u,\,P_{D_{j}}(T_{j}u)\bigr)
+  = g_{j}(T_{j}u) - g_{j}\bigl(P_{D_{j}}(T_{j}u)\bigr)
+    - \bigl\langle\nabla g_{j}(P_{D_{j}}(T_{j}u)),\,T_{j}u-P_{D_{j}}(T_{j}u)\bigr\rangle,
+\end{equation*}
+trong đó số hạng tuyến tính thứ ba phụ thuộc vào $u$ thông qua điểm chiếu
+$P_{D_{j}}(T_{j}u)$, một ánh xạ không tuyến tính theo $u$ nói chung. Do đó
+$\Phi$ không còn được bảo đảm là hàm lồi như trong trường hợp Euclid và
+chứng minh bao hàm thức $\mathcal{S}\subseteq H_{k}$,
+%(Bổ đề~\ref{lem:solution_inclusion})
+dựa trực tiếp vào tính lồi và
+khả vi của $\Phi$ qua bất đẳng thức dưới gradient không còn áp dụng
+được. Khi đó siêu phẳng $H_{k}$ không còn được đảm bảo chứa tập nghiệm
+$\mathcal{S}$. Vì lý do đó,
+độ phân kỳ Bregman trong đồ án chỉ được sử dụng ở không gian đầu vào $U$,
+tại bước chiếu; hàm mục tiêu và siêu phẳng phân tách ở không gian ảnh
+$V_{j}$ vẫn giữ nguyên dạng Euclid như trong~\eqref{eq:merit_intro}
+và~\eqref{eq:hyperplane_intro}.
+
+ 
+Trên cơ sở đó, Chương~\ref{chapter:ppchieu} xây dựng ba thuật toán bằng cách thay phép chiếu metric trong~\eqref{eq:ihpm_intro}
+bởi phép chiếu Bregman ứng với một hàm sinh $g$ thỏa
+Giả thiết~\ref{ass:g}, đồng thời chứng minh các kết quả hội tụ tương ứng.
+Khi $g=\tfrac{1}{2}\|\cdot\|^{2}$, độ phân kỳ Bregman $D_{g}$ trở về đúng
+$\tfrac{1}{2}\|\cdot\|^{2}$ và các thuật toán đề xuất thu về đúng thuật toán
+iHPM cùng các kết quả hội tụ của~\cite{thang2025hyperplane}.
+ 
+\end{document}

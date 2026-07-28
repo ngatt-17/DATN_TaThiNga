@@ -1,0 +1,56 @@
+{
+  "linear_euclid": {
+    "iters_list": [
+      15,
+      418,
+      88
+    ],
+    "acc_ova": 0.9466666666666667,
+    "time": 0.17294670000046608
+  },
+  "linear_mahal": {
+    "iters_list": [
+      15,
+      454,
+      87
+    ],
+    "acc_ova": 0.9466666666666667,
+    "time": 0.1469013999994786
+  },
+  "softmax_log_euclid": {
+    "iters_list": [
+      8,
+      211,
+      32
+    ],
+    "acc_ova": 0.96,
+    "time": 0.17694920000212733
+  },
+  "softmax_log_mahal": {
+    "iters_list": [
+      10,
+      153,
+      28
+    ],
+    "acc_ova": 0.96,
+    "time": 0.14049990000057733
+  },
+  "softmax_exp_euclid": {
+    "iters_list": [
+      13,
+      106,
+      33
+    ],
+    "acc_ova": 0.96,
+    "time": 0.11067080000066198
+  },
+  "softmax_exp_mahal": {
+    "iters_list": [
+      10,
+      114,
+      33
+    ],
+    "acc_ova": 0.9666666666666667,
+    "time": 0.10992310000074212
+  }
+}

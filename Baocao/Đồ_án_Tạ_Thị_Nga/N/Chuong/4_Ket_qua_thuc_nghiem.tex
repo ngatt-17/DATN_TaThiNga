@@ -1,0 +1,829 @@
+\documentclass[../DoAn.tex]{subfiles}
+\usepackage{bm}
+\begin{document}
+\par Sau khi đánh giá tính hội tụ và hiệu quả thông qua các ví dụ số ở Chương \ref{chapter:thucnghiem}, chương này chuyển sang nghiên cứu khả năng ứng dụng của bài toán NSFP-MOS trong học máy. Vận dụng các thuật toán đã trình bày ở Chương \ref{chapter:ppchieu} để xử lý các bài toán có hàm mục tiêu phi tuyến kèm theo những ràng buộc phức tạp. Thông qua các bài toán tiêu biểu như bài toán phân loại bằng máy vectơ hỗ trợ, bài toán phục hồi tín hiệu thưa không âm, chương này làm rõ tính linh hoạt và khả năng mở rộng của các thuật toán dựa trên chiếu siêu phẳng có quán tính. 
+
+% ================================================================
+\section{Ứng dụng trong bài toán phân loại bằng máy vectơ hỗ trợ}\label{sec:svm}
+% ================================================================
+
+% ================================================================
+\subsection{Bài toán máy vectơ hỗ trợ}\label{subsec:svm_model}
+% ================================================================
+
+%Xét bài toán phân loại nhị phân với tập dữ liệu huấn luyện $\{(\mathbf{x}_i, y_i)\}_{i=1}^{m}$, trong đó $\mathbf{x}_i \in \mathbb{R}^d$ là véc-tơ đặc trưng và $y_i \in \{-1,+1\}$ là nhãn lớp. Mục tiêu là tìm siêu phẳng phân chia $\mathbf{w}^\top \mathbf{x} + b = 0$ sao cho margin giữa hai lớp được tối đa hóa. Để xử lý dữ liệu không tách tuyến tính, mô hình SVM soft-margin đưa vào các biến slack $\xi_i \geq 0$:
+
+Cho tập huấn luyện $\{(\mathbf{x}_i, y_i)\}_{i=1}^{m}$ với $\mathbf{x}_i \in \mathbb{R}^d$ và $y_i \in \{-1,+1\}$. Bài toán phân loại nhị phân với máy vectơ hỗ trợ (SVM) đặt ra là tìm một siêu phẳng $\mathbf{w}^\top \mathbf{x} + b = 0$ tách hai lớp với biên (margin) lớn nhất có thể. Khi dữ liệu không tách tuyến tính hoàn toàn, mô hình biên mềm (soft-margin) bổ sung các biến phụ $\xi_i \geq 0$ để cho phép một số điểm vi phạm margin ở mức độ kiểm soát được. Biến phụ $\xi_i$ cho phép điểm $\mathbf{x}_i$ nằm trong vùng margin ($0 < \xi_i < 1$, phân loại đúng) hoặc bị phân loại sai ($\xi_i \geq 1$).
+
+Với $\mathbf{s} \in \mathbb{R}^d$ là vectơ trọng số của siêu phẳng (trong đó bias 
+$b$ được gộp vào $\mathbf{s}$ bằng cách thêm thành phần $1$ vào 
+$\mathbf{x}_i$) và $\bm{\xi} = (\xi_1, \ldots, \xi_m)^\top$ là vectơ biến phụ. Bài toán SVM có hàm mất mát bình phương như sau:
+\begin{equation}\label{eq:svm_obj}
+  \min_{\mathbf{s},\,\bm{\xi}} \left(
+    \frac{1}{2}\|\mathbf{s}\|^2 + \frac{1}{2}\sum_{i=1}^{m}\xi_i^2
+  \right),
+\end{equation}
+với $y_i(\mathbf{x}_i^\top \mathbf{s}) \geq 1 - \xi_i$ và $\xi_i \geq 0$ với mọi $i = 1, \ldots, m$.
+% Thêm chú thích sau \eqref{eq:svm_obj}:
+\begin{nhanxet}
+Thay vì hinge loss $\sum_i \xi_i$ thông thường, ta dùng hàm mất mát
+bình phương $\frac{1}{2}\sum_i \xi_i^2$ để đảm bảo hàm mục tiêu khả vi,
+phù hợp với khuôn khổ NSFP-MOS yêu cầu $T_j$ khả vi Fréchet
+(Giả thiết~\ref{ass:data}(c)).
+\end{nhanxet}
+
+\subsection{Chuyển bài toán SVM về bài toán SFP}
+\subsubsection*{a, Mô hình hóa bài toán theo tiếp cận tuyến tính}
+Để đưa về dạng SFP, ta viết lại các ràng buộc ở dạng sau: %Ràng buộc phân loại $y_i(\mathbf{x}_i^\top \mathbf{s}) \geq 1 - \xi_i$ tương đương với $-y_i(\mathbf{x}_i^\top \mathbf{s}) - \xi_i \leq -1$, còn ràng buộc không âm $\xi_i \geq 0$ tương đương với $-\xi_i \leq 0$.
+\begin{equation}\label{eq:rangbuoc}
+    \begin{cases}
+        y_i(\mathbf{x}_i^\top \mathbf{s}) \geq 1 - \xi_i,\\
+        \xi_i \geq 0.
+    \end{cases}
+    \Rightarrow
+    \begin{cases}
+        -y_i(\mathbf{x}_i^\top \mathbf{s}) - \xi_i \leq -1,\\
+        -\xi_i \leq 0.
+    \end{cases}
+\end{equation}
+Đặt $u = (\mathbf{s}, \bm{\xi})^\top \in \mathbb{R}^{d+m}$ và
+xây dựng ma trận $\mathbf{C} \in \mathbb{R}^{2m \times (d+m)}$ gồm hai khối:
+\begin{equation}\label{eq:C1C2}
+  \mathbf{C}_1 = \bigl[-\operatorname{diag}(y)\,X,\; -I_m\bigr]
+  \in \mathbb{R}^{m \times (d+m)},
+  \qquad
+  \mathbf{C}_2 = \bigl[0_{m \times d},\; -I_m\bigr]
+  \in \mathbb{R}^{m \times (d+m)},
+\end{equation}
+trong đó $X \in \mathbb{R}^{m \times d}$ là ma trận đặc trưng với hàng thứ
+$i$ là $\mathbf{x}_i^\top$, còn $y = (y_1,\ldots,y_m)^\top$ là vectơ nhãn.
+Khối $\mathbf{C}_1$ tương ứng với ràng buộc phân loại
+$-\operatorname{diag}(y)Xu_{1:d} - u_{d+1:d+m} \leq -\mathbf{1}_m$ (cột đầu
+là $\mathbf{s}$, cột sau là $-\bm{\xi}$), trong khi $\mathbf{C}_2$ tương ứng
+với ràng buộc $-\bm{\xi} \leq \mathbf{0}_m$.
+$$X = \begin{bmatrix} \mathbf{x}_1^\top \\ \mathbf{x}_2^\top \\ \vdots \\ \mathbf{x}_m^\top \end{bmatrix} = \begin{bmatrix} x_{11} & x_{12} & \dots & x_{1d} \\ x_{21} & x_{22} & \dots & x_{2d} \\ \vdots & \vdots & \ddots & \vdots \\ x_{m1} & x_{m2} & \dots & x_{md} \end{bmatrix},~ \operatorname{diag}(y) = \begin{bmatrix} y_1 & 0 & \dots & 0 \\ 0 & y_2 & \dots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \dots & y_m \end{bmatrix}.$$
+Ghép hai khối theo chiều dòng để được ma trận ràng buộc:
+\begin{equation}\label{eq:C_matrix}
+  \mathbf{C} =
+  \begin{pmatrix}
+    \mathbf{C}_1 \\
+    \mathbf{C}_2
+  \end{pmatrix}
+  \in \mathbb{R}^{2m \times (d+m)},
+  \qquad
+  \mathbf{d}_c =
+  \begin{pmatrix}
+    -\mathbf{1}_m \\
+    \mathbf{0}_m
+  \end{pmatrix}
+  \in \mathbb{R}^{2m}.
+\end{equation}
+$$\mathbf{C} = \begin{pmatrix} \mathbf{C}_1 \\ \mathbf{C}_2 \end{pmatrix} = 
+\left[ \begin{array}{cccc|cccc}
+-y_1 x_{11} & -y_1 x_{12} & \dots & -y_1 x_{1d} & -1 & 0 & \dots & 0 \\
+-y_2 x_{21} & -y_2 x_{22} & \dots & -y_2 x_{2d} & 0 & -1 & \dots & 0 \\
+\vdots & \vdots & \ddots & \vdots & \vdots & \vdots & \ddots & \vdots \\
+-y_m x_{m1} & -y_m x_{m2} & \dots & -y_m x_{md} & 0 & 0 & \dots & -1 \\ \hline
+0 & 0 & \dots & 0 & -1 & 0 & \dots & 0 \\
+0 & 0 & \dots & 0 & 0 & -1 & \dots & 0 \\
+\vdots & \vdots & \ddots & \vdots & \vdots & \vdots & \ddots & \vdots \\
+0 & 0 & \dots & 0 & 0 & 0 & \dots & -1
+\end{array} \right].$$
+Khi đó hệ ràng buộc~\eqref{eq:rangbuoc} của bài toán SVM tương đương với một bất phương trình
+duy nhất $\mathbf{C}u \leq \mathbf{d}_c$.
+
+Bài toán SVM \eqref{eq:svm_obj} được chuyển thành bài toán SFP sau đây:
+\begin{equation}\label{eq:svm_sfp}
+  \text{Tìm}\quad u^* \in C \quad\text{sao cho}\quad T(u^*) \in D,
+\end{equation}
+với $T(u) = \mathbf{C}u$, $C = \{({\bf s},\bm{\xi}) : \|\mathbf{s}\|_\infty \leq \omega,\;
+\bm{\xi} \geq 0\}$ ($\omega > 0$ đủ lớn) và
+$D = \{y \in \mathbb{R}^{2m} : y \leq \mathbf{d}_c\}$.
+
+Tính đúng đắn của mô hình hóa này được thấy như sau: \\
+Vì $\mathbf{C}u \leq \mathbf{d}_c$ là
+$\mathbf{C}_1 u \leq -\mathbf{1}_m$  và $\mathbf{C}_2 u \leq \mathbf{0}_m$ 
+nên $u \in C$ thỏa $T(u) \in D$ khi và chỉ khi $u$ thỏa tất cả ràng buộc của SVM. \\
+Tập $D$ là free disposal theo $\mathbb{R}^{2m}_+$
+vì $y \leq \mathbf{d}_c$ và $y' \leq y~\Rightarrow$  $y' \leq \mathbf{d}_c$,
+phù hợp với Giả thiết~\ref{ass:data}(b). Toán tử $T(u) = \mathbf{C}u$ tuyến
+tính nên $K$-lồi theo Giả thiết~\ref{ass:data}(c).
+
+\noindent Hàm mục tiêu~\eqref{eq:merit} trở thành
+\begin{equation}\label{eq:svm_merit}
+  \Phi(u) = \frac{1}{2}\|(\mathbf{C}u - \mathbf{d}_c)_+\|^2,
+\end{equation}
+với $\nabla\Phi(u) = \mathbf{C}^\top(\mathbf{C}u - \mathbf{d}_c)_+$.
+
+% ================================================================
+\subsubsection*{b, Mô hình hóa bài toán theo tiếp cận phi tuyến}\label{subsec:svm_softmax}
+% ================================================================
+
+Nhược điểm của công thức hóa tuyến tính~\eqref{eq:svm_sfp} là không gian đầu
+ra có chiều $2m$, tăng tuyến tính theo số mẫu. Để khắc phục, ta áp dụng xấp
+xỉ log-sum-exp (softmax) để gộp hai nhóm ràng buộc thành một toán tử có chiều
+đầu ra cố định bằng $2$.
+
+\begin{definition}[Hàm softmax]\label{def:softmax}
+Với tham số $\gamma > 0$ và vectơ $\mathbf{v} \in \mathbb{R}^n$, hàm
+softmax được định nghĩa:
+\begin{equation}\label{eq:logsumexp}
+  \mu_\gamma(\mathbf{v})
+  = \dfrac{1}{\gamma}\log\!\left(\sum_{i=1}^n e^{\gamma v_i}\right).
+\end{equation}
+Hàm này thỏa mãn $\max_i v_i \leq \mu_\gamma(\mathbf{v}) \leq \max_i v_i +
+\frac{\log n}{\gamma}$ và $\mu_\gamma(\mathbf{v}) \to \max_i v_i$ khi $\gamma
+\to \infty$. Gradient theo $\mathbf{v}$ là vectơ phân phối softmax:
+$\nabla_{\mathbf{v}}\mu_\gamma(\mathbf{v}) = \operatorname{softmax}(\gamma\mathbf{v})$.
+\end{definition}
+Thay vì xử lý hai nhóm ràng buộc riêng lẻ trong $\mathbb{R}^{2m}$, ta định
+nghĩa toán tử phi tuyến $T^\gamma: \mathbb{R}^{d+m} \to \mathbb{R}^2$ bởi
+\begin{equation}\label{eq:T_softmax}
+  T^\gamma(u) =
+  \begin{pmatrix}
+    \mu_\gamma(\mathbf{C}_1 u) \\[2pt]
+    \mu_\gamma(\mathbf{C}_2 u)
+  \end{pmatrix}.
+\end{equation}
+% Thêm sau \eqref{eq:T_softmax}:
+Vì $\mu_\gamma$ là hàm lồi và $\mathbf{C}_j u$ tuyến tính theo $u$,
+mỗi thành phần $\mu_\gamma(\mathbf{C}_j u)$ là hàm lồi theo $u$,
+do đó $T^\gamma$ là $K$-lồi với $K = \mathbb{R}^2_+$,
+thỏa mãn Giả thiết~\ref{ass:data}(c).\\
+Tập đầu ra $D^\gamma = \{y \in \mathbb{R}^2 : y \leq (-1, 0)^\top\}$. % Thêm sau định nghĩa D^\gamma:
+Tập $D^\gamma$ là free disposal theo $K = \mathbb{R}^2_+$: nếu
+$y \leq (-1,0)^\top$ và $y' \leq y$ thì $y' \leq (-1,0)^\top$,
+thỏa mãn Giả thiết~\ref{ass:data}(b).
+Bài toán NSFP-MOS tương ứng là 
+\begin{equation}
+    \text{Tìm} ~~ u^* \in C ~~\text{sao cho} ~~T^\gamma(u^*) \in D^\gamma.
+\end{equation}
+
+%\begin{nhanxet}\label{rem:softmax_advantage}
+%Lợi ích chính của biến thể phi tuyến là:
+%\begin{enumerate}[label=\textup{(\roman*)}]
+ % \item \textit{Giảm chiều:} Không gian đầu ra giảm từ $2m$ xuống $2$, độc    lập với số mẫu $m$.
+  %\item \textit{Toán tử trơn:} $T^\gamma$ khả vi liên tục với gradient  tường minh theo quy tắc dây chuyền, phù hợp với Giả thiết~\ref{ass:data}(c).
+  %\item \textit{Xấp xỉ max:} Khi $\gamma$ đủ lớn, $\mu_\gamma(\mathbf{C}_j u) \approx \max_i (\mathbf{C}_j u)_i$, nên ràng buộc $T^\gamma(u^*) \in D^\gamma$ xấp xỉ tốt hệ bất phương trình gốc.
+%\end{enumerate}
+\noindent Hàm mục tiêu tương ứng là
+\begin{equation}\label{eq:svm_merit_softmax}
+  \Phi^\gamma(u) = \frac{1}{2}\bigl(\mu_\gamma(\mathbf{C}_1 u) + 1\bigr)_+^2
+                + \frac{1}{2}\bigl(\mu_\gamma(\mathbf{C}_2 u)\bigr)_+^2,
+\end{equation}
+với
+$\nabla\Phi^\gamma(u)
+  = r_1\,\mathbf{C}_1^\top\nabla_{\mathbf{v}}\mu_\gamma(\mathbf{C}_1 u)
+  + r_2\,\mathbf{C}_2^\top\nabla_{\mathbf{v}}\mu_\gamma(\mathbf{C}_2 u)$,
+trong đó $r_1 = (\mu_\gamma(\mathbf{C}_1 u) + 1)_+$ và $r_2 =
+(\mu_\gamma(\mathbf{C}_2 u))_+$ là các phần dư.
+%\end{nhanxet}
+
+%Dãy tham số $\gamma_k$ tăng theo vòng lặp $k$ để gradient ngày càng xấp xỉ tốt hơn toán tử max gốc. Hai lựa chọn được thử nghiệm:
+%\begin{equation}\label{eq:gamma_schemes}
+%  \gamma_k = e^{0{.}01k} \quad\text{(tăng nhanh)},  \qquad\qquad \gamma_k = \ln(k+1) \quad\text{(tăng chậm, ổn định hơn)}.
+%\end{equation}
+
+% ================================================================
+\subsection{Phân loại nhị phân với dữ liệu hoa Iris}\label{subsec:svm_exp}
+% ================================================================
+
+\subsubsection*{a, Thiết lập thực nghiệm}
+
+Bộ dữ liệu Iris được dùng để phân loại nhị phân giữa lớp Versicolor
+($y_i = -1$) và Virginica ($y_i = +1$), với $m = 100$ mẫu và $d = 5$. Dữ liệu được chuẩn hóa
+z-score theo từng đặc trưng trước khi đưa vào thuật toán.
+
+Cả hai phương pháp tuyến tính và phi tuyến đều chạy Thuật toán~\ref{alg:biHPM} với tham số chung:
+\begin{itemize}
+  \item Điểm khởi đầu: $u^0 = u^1 = \mathbf{0}$.
+  \item Dãy điều khiển quán tính: $\varepsilon_k = (k+1)^{-2}$.
+  \item Tham số quán tính: $\theta = 0{.}5$.
+  \item Biên tìm kiếm: $\omega = 50$.
+  \item Số vòng lặp tối đa: $4000$.
+  \item Tiêu chí dừng: $\Phi(u^k) < 10^{-8}$.
+  \item Tham số hàm softmax: $\gamma_k = \ln(k+1), ~~\gamma_k = e^{0{.}01k}$.
+\end{itemize}
+Với hai lựa chọn hàm sinh sau:
+\begin{itemize}
+  \item \text{Hàm sinh Euclid:} $g(u) = \dfrac{1}{2}\|u\|^2$. %Phép chiếu ngược lên nửa không gian là $\tilde{u} = w - \tfrac{\langle a, w\rangle - b}{\|a\|^2}\,a$ (xem Bổ đề~\ref{lem:halfspace}).
+  \item \text{Hàm sinh Mahalanobis:} $g(u) = \dfrac{1}{2}\langle u, Au\rangle$ với
+    $A = \operatorname{diag}(\alpha)$, $\alpha_j = \sum_i C_{ij}^2 + 10^{-12}$.
+    %(tiền điều kiện theo năng lượng đặc trưng). Phép chiếu ngược là $\tilde{u} = w - \tfrac{\langle a, w\rangle - b}{\sum_j a_j^2/\alpha_j}\, (a \oslash \alpha)$, trong đó $\oslash$ ký hiệu chia theo từng thành phần.
+\end{itemize}
+
+\subsubsection*{b, Kết quả thực nghiệm}
+
+Bảng~\ref{tab:iris_results} tổng hợp số vòng lặp đến hội tụ và độ chính xác của sáu trường hợp. Độ chính xác ở đây được tính trên tập huấn luyện.
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3} % Giúp các hàng giãn khoảng cách vừa mắt, không bị dính chữ
+  \setlength{\tabcolsep}{10pt}       % Giãn khoảng cách giữa các cột cho thông thoáng
+  \begin{tabular}{lccc}
+    \hline
+     & \textbf{Số vòng lặp} & \textbf{Độ chính xác (\%)} & \textbf{Thời gian (s)} \\
+    \hline
+    \multicolumn{4}{l}{\textbf{Tuyến tính}} \\
+    \quad Euclid      & $31$ & $97{.}00$ & $0{.}016$\\
+    \quad Mahalanobis & $11$ & $94{.}00$ & $0{.}007$ \\
+    \hline
+    \multicolumn{4}{l}{\textbf{Phi tuyến, $\gamma_k = \ln(k+1)$}} \\
+    \quad Euclid      & $22$ & $97{.}00$ & $0{.}030$ \\
+    \quad Mahalanobis &  $6$ & $93{.}00$ & $0{.}007$ \\
+    \hline
+    \multicolumn{4}{l}{\textbf{Phi tuyến, $\gamma_k = e^{0{.}01k}$}} \\
+    \quad Euclid      & $24$ & $98{.}00$ & $0{.}028$ \\
+    \quad Mahalanobis &  $9$ & $95{.}00$ & $0{.}009$\\
+    \hline
+  \end{tabular}
+  \caption{So sánh hiệu suất các phương pháp trên bộ dữ liệu Iris.}
+  \label{tab:iris_results}
+\end{table}
+
+Hình~\ref{fig:iris_merit} minh họa quá trình hội tụ của hàm mục tiêu
+$\Phi(u^k)$ và độ chính xác theo số vòng lặp.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{N/Hinhve/C4/ml_iris_softmax.pdf}
+  \caption{Hiệu năng và sự hội tụ của Thuật toán~\ref{alg:biHPM} trên bộ dữ liệu Iris.}
+  \label{fig:iris_merit}
+\end{figure}
+
+\subsubsection*{c, Nhận xét}
+
+\begin{itemize}
+  \item %\textbf{Hội tụ:} 
+  Tất cả sáu trường hợp đều đạt $\Phi(u^k) = 0$ và dừng trước giới hạn $4000$ vòng lặp.
+
+  \item %\textbf{Tốc độ hội tụ:} 
+  Mô hình phi tuyến hóa với hàm softmax hội tụ nhanh hơn so với tuyến tính ở cùng hàm sinh: với hàm sinh Mahalanobis và $\gamma_k = \ln(k+1)$, mô hình phi tuyến chỉ cần $6$ vòng lặp so với $11$ vòng lặp của mô hình tuyến tính và hàm sinh Mahalanobis hội tụ nhanh hơn Euclid đáng kể trong cùng một mô hình. %Điều này phù hợp với kỳ vọng lý thuyết: khi chiều đầu ra giảm từ $200$ xuống $2$, gradient $\nabla\Phi^\gamma$ có phương tập trung hơn vào hướng giảm vi phạm.
+    %Hàm sinh Mahalanobis nhìn chung hội tụ nhanh hơn Euclid đáng kể (cùng phương pháp).% do tiền điều kiện $A$ co giãn các tọa độ theo mức độ đóng góp vào vi phạm ràng buộc. Đây là lợi ích trực tiếp của việc đưa hình học Bregman vào không gian miền $U$.
+
+  \item %\textbf{Ổn định số:} 
+  Dãy $\gamma_k = \ln(k+1)$ ổn định hơn $\gamma_k = e^{0{.}01k}$ về mặt tính toán do tránh được giá trị $\gamma$ quá lớn ở các vòng lặp cuối, vốn có thể gây tràn số trong phép tính số mũ. Kết quả thực nghiệm cho thấy cả hai dãy cho độ chính xác tương đương.
+
+  \item %\textbf{Đánh đổi tốc độ -- độ chính xác:} 
+  Hàm sinh Mahalanobis đạt tốc độ hội tụ cao hơn nhưng độ chính xác cuối thấp hơn Euclid một chút ở cả hai mô hình phi tuyến. % Điều này phản ánh thực tế rằng tập nghiệm $\mathcal{S}$ không phải đơn điểm: hai hình học hội tụ về các điểm khả thi khác nhau trong $\mathcal{S}$ và điểm do Euclid chọn có lề phân loại rộng hơn.
+\end{itemize}
+% ================================================================
+% PHẦN BỔ SUNG — dán ngay sau \end{document} của file gốc
+% hoặc chèn trước dòng \end{document}
+% ================================================================
+
+
+\subsection{Phân loại đa lớp theo chiến lược One-vs-All}\label{subsec:svm_ova}
+% ================================================================
+\par Bài toán phân loại nhị phân giữa hai lớp Versicolor và Virginica ở Phần~\ref{subsec:svm_exp} được mở rộng tự nhiên sang bài toán phân loại đa lớp với $K = 3$ lớp của bộ dữ liệu Iris (Setosa, Versicolor, Virginica) thông qua chiến lược One-vs-All (OvA).
+\subsubsection*{a, Chiến lược One-vs-All}
+
+Với $K$ lớp, chiến lược OvA giải $K$ bài toán NSFP-MOS nhị phân độc lập.
+Ở bài toán thứ $c$ ($c = 0, 1, \ldots, K-1$), nhãn nhị phân được định nghĩa là
+\begin{equation}\label{eq:ova_label}
+  y_i^{(c)} =
+  \begin{cases}
+    +1, & \text{nếu } \ell_i = c, \\
+    -1, & \text{nếu } \ell_i \neq c,
+  \end{cases}
+\end{equation}
+trong đó $\ell_i \in \{0, 1, \ldots, K-1\}$ là nhãn gốc của mẫu $i$. Mỗi
+bài toán con là: tìm
+$u_c^* = (\mathbf{s}_c, \bm{\xi}_c) \in C$ sao cho
+$T(u_c^*) \in D$, với ma trận $\mathbf{C}_1^{(c)}, \mathbf{C}_2^{(c)},
+\mathbf{C}^{(c)}$ xây dựng theo~\eqref{eq:C1C2} từ nhãn $y_i^{(c)}$.
+
+Sau khi giải xong $K$ bài toán, quy tắc dự đoán là
+\begin{equation}\label{eq:ova_predict}
+  \hat{\ell}(\mathbf{x})
+  = \operatorname*{arg\,max}_{c \in \{0,\ldots,K-1\}}
+    \langle \mathbf{x},\, \mathbf{s}_c \rangle,
+\end{equation}
+tức là mẫu $\mathbf{x}$ được gán về lớp có điểm số tuyến tính lớn nhất.
+
+\begin{nhanxet}\label{rem:ova_independent}
+Vì $K$ bài toán con hoàn toàn độc lập, mỗi bài toán được giải bởi cùng
+một vòng lặp Thuật toán~\ref{alg:biHPM} như trong Phần~\ref{subsec:svm_exp}, với cùng bộ tham số $(\theta, \varepsilon_k, \omega)$. Không cần điều chỉnh thuật toán; chỉ thay đổi vectơ nhãn $\mathbf{y}^{(c)}$ ở đầu vào. Tập ràng buộc $C = \{({\bf s},\bm{\xi}) : \|\mathbf{s}\|_\infty \leq \omega,\; \bm{\xi} \geq 0\}$ và hàm mục tiêu $\Phi$ giữ nguyên.
+\end{nhanxet}
+
+\subsubsection*{b, Thiết lập thực nghiệm}
+
+Toàn bộ $150$ mẫu của bộ dữ liệu Iris được dùng ($50$ mẫu mỗi lớp), với
+$d = 5$ %($4$ đặc trưng gốc cộng cột bias) sau khi chuẩn hóa z-score. 
+Các tham số chạy thuật toán giống Phần~\ref{subsec:svm_exp}:
+\begin{itemize}
+  \item Điểm khởi đầu: $u^0 = u^1 = \mathbf{0}$.
+  \item Dãy điều khiển quán tính: $\varepsilon_k = (k+1)^{-2}$.
+  \item Tham số quán tính: $\theta = 0{.}5$.
+  \item Biên tìm kiếm: $\omega = 50$.
+  \item Số vòng lặp tối đa mỗi bài toán con: $4000$.
+  \item Tiêu chí dừng: $\Phi(u^k) < 10^{-8}$ (hoặc $\Phi^\gamma(u^k) < 10^{-8}$).
+\end{itemize}
+Sáu trường hợp thuật toán được thử nghiệm, kết hợp hai hàm sinh và ba trường hợp toán tử $T$, hoàn toàn tương tự Bảng~\ref{tab:iris_results}:
+\begin{itemize}
+  \item \text{Tuyến tính:} $T(u) = \mathbf{C}^{(c)}u$.
+  \item \text{Phi tuyến $\gamma_k = \ln(k+1)$:} $T^\gamma(u) = [\mu_\gamma(\mathbf{C}_1^{(c)}u),\; \mu_\gamma(\mathbf{C}_2^{(c)}u)]^\top$.
+  \item \text{Phi tuyến $\gamma_k = e^{0{.}01k}$:} tương tự, với dãy $\gamma_k$ tăng nhanh hơn.
+\end{itemize}
+
+\subsubsection*{c, Kết quả thực nghiệm}
+
+Bảng~\ref{tab:iris_ova} tổng hợp số vòng lặp đến hội tụ của từng bài toán
+con và độ chính xác OvA trên tập huấn luyện.
+
+\begin{table}[H]
+  \centering
+  
+  \renewcommand{\arraystretch}{1.3} % Giúp khoảng cách dòng thông thoáng, chuyên nghiệp
+  \setlength{\tabcolsep}{8pt}       % Điều chỉnh khoảng cách giữa các cột để vừa vặn khi thêm cột mới
+  \begin{tabular}{lccc}
+    \hline
+     & \textbf{Số vòng lặp (3 lớp)} & \textbf{Độ chính xác OvA (\%)} & \textbf{Thời gian (s)} \\
+    \hline
+    \multicolumn{4}{l}{\textbf{Tuyến tính}} \\
+    \quad Euclid      & $[15, 418, 88]$  & $94{.}67$ & $0{.}3164$\\
+    \quad Mahalanobis & $[15, 454, 87]$  & $94{.}67$ & $0{.}2173$\\
+    \hline
+    \multicolumn{4}{l}{\textbf{Phi tuyến, $\gamma_k = \ln(k+1)$}} \\
+    \quad Euclid      & $[8, 211, 32]$   & $96{.}00$ & $0{.}1859$\\
+    \quad Mahalanobis & $[10, 153, 28]$  & $96{.}00$ & $0{.}1436$\\
+    \hline
+    \multicolumn{4}{l}{\textbf{Phi tuyến, $\gamma_k = e^{0{.}01k}$}} \\
+    \quad Euclid      & $[13, 106, 33]$  & $96{.}00$ & $0{.}1085$\\
+    \quad Mahalanobis & $[10, 114, 33]$  & $96{.}67$ & $0{.}1142$\\
+    \hline
+  \end{tabular}
+  \caption{Phân loại đa lớp Iris theo chiến
+    lược One-vs-All. Số vòng lặp ghi số
+    vòng lặp của từng bài toán nhị phân con (Setosa vs Rest / Versicolor vs
+    Rest / Virginica vs Rest).}
+    \label{tab:iris_ova}
+\end{table}
+
+Hình~\ref{fig:iris_ova} minh họa quá trình giảm chuẩn gradient $\|\nabla\Phi(w^k)\|$ theo số vòng lặp cho ba bài toán nhị phân con (Setosa, Versicolor và Virginica vs. Rest) với sáu trường hợp.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{N/Hinhve/C4/ml_iris_ova.pdf}
+  \caption{Sự hội tụ của Thuật toán~\ref{alg:biHPM} cho bài toán phân loại đa lớp OvA trên bộ dữ liệu Iris ($K = 3$).}
+  \label{fig:iris_ova}
+\end{figure}
+% Thêm vào caption hoặc phần nhận xét: Chuẩn gradient $\|\nabla\Phi(w^k)\|$ được dùng để minh họa tốc độ hội tụ thay vì $\Phi(u^k)$ nhằm thể hiện rõ hơn sự khác biệt giữa các trường hợp ở giai đoạn đầu hội tụ.
+
+\subsubsection*{d, Nhận xét}
+Chiến lược OvA không đòi hỏi bất kỳ thay đổi nào đối với Thuật
+toán~\ref{alg:biHPM} hay hàm mục tiêu $\Phi$; mỗi bài toán con là một trường
+hợp cụ thể của NSFP-MOS nhị phân:
+\begin{itemize}
+  %\item Chiến lược OvA không đòi hỏi bất kỳ thay đổi nào đối với Thuật toán~\ref{alg:biHPM} hay hàm mục tiêu $\Phi$. Mỗi bài toán con là một trường hợp cụ thể của NSFP-MOS nhị phân.%, đảm bảo tính hội tụ theo Định lý~\ref{thm:weak}.
+
+  \item %\textbf{Lớp Setosa phân tách tuyến tính:}
+    Bài toán con Setosa vs Rest luôn hội tụ với số vòng lặp ít nhất trong
+    cả sáu trường hợp ($8$--$15$ vòng), do lớp Setosa tách biệt tuyến tính
+    hoàn toàn với hai lớp còn lại trong không gian đặc trưng đã chuẩn hóa.
+    Ngược lại, bài toán con Versicolor vs Rest luôn cần số vòng lặp lớn
+    nhất ($106$--$454$ vòng), phản ánh sự chồng lấp giữa lớp Versicolor và
+    Virginica trong không gian đặc trưng.
+
+  \item %\textbf{So sánh với phân loại nhị phân:}
+    Mô hình phi tuyến có số vòng lặp giảm so với tuyến tính được duy
+    trì nhất quán trong cả ba bài toán con của OvA: chẳn hạn ở bài toán
+    Versicolor vs Rest, số vòng lặp giảm từ $418$--$454$ (tuyến tính)
+    xuống còn $106$--$211$ (phi tuyến) trong 
+    Bảng~\ref{tab:iris_ova}. Với $\gamma_k = \ln(k+1)$, hàm sinh Mahalanobis nhanh hơn rõ rệt ở lớp Versicolor ($153$ so với $211$ vòng), nhưng ở bài toán tuyến tính và phi tuyến với $\gamma_k=e^{0{.}01k}$,
+    hai hàm sinh cho số vòng lặp tương đương, thậm chí Mahalanobis chậm hơn. %Điều này cho thấy hiệu quả của việc tiền điều kiện hóa Mahalanobis phụ thuộc vào cấu trúc cụ thể của từng bài toán con nhị phân, không phải một quy luật tuyệt đối.
+
+  \item %\textbf{Độ chính xác OvA:}
+    Độ chính xác trên tập huấn luyện dao động trong khoảng $94{.}67\%$--$96{.}67\%$, trong đó trường hợp phi tuyến luôn đạt độ chính xác bằng hoặc cao hơn trường hợp tuyến tính tương ứng. %Sự khác biệt nhỏ phản ánh việc bài toán NSFP-MOS chỉ yêu cầu tính khả thi ($\mathbf{C}u \le \mathbf{b}$) chứ không tối ưu trực tiếp độ chính xác hay biên (margin) phân loại; do đó nghiệm $(\mathbf{s}_c, \bm{\xi}_c)$ dừng tại các điểm khác nhau trong tập khả thi tùy theo trường hợp hình học/toán tử $T$, dẫn đến sai khác nhỏ ở các mẫu nằm gần ranh giới quyết định giữa Versicolor và Virginica.
+    \item Về thời gian thực thi, mô hình phi tuyến nhìn chung nhanh hơn mô hình tuyến tính mặc dù số vòng lặp không ít hơn nhiều, do chiều đầu ra giảm từ $2m=300$ xuống $2$ giúp giảm chi phí tính gradient
+$\nabla\Phi$ mỗi bước.
+\end{itemize}
+
+
+
+
+\section{Ứng dụng trong bài toán hồi quy logistic thưa}
+\label{sec:sparse_logit}
+\subsection{Mô tả bài toán}
+Cho tập dữ liệu huấn luyện $\{(a^{i},b_{i})\}_{i=1}^{N}$ với vectơ đặc trưng
+$a^{i}\in\mathbb{R}^{d}$ và nhãn $b_{i}\in\{-1,+1\}$. Bài toán hồi quy
+logistic thưa tìm vectơ trọng số $x\in\mathbb{R}^{d}$ cực tiểu hóa hàm mục
+tiêu:
+\begin{equation}\label{eq:logit-obj}
+  \mathcal{L}(x)
+  = \sum_{i=1}^{N}\log\!\bigl(1+e^{-b_{i}\langle a^{i},x\rangle}\bigr)
+  + \hat\gamma\,\|x\|_{1},
+\end{equation}
+trong đó $\hat\gamma>0$ là tham số điều chuẩn $\ell^{1}$, có tác dụng thúc đẩy
+tính thưa của nghiệm. Hàm $\mathcal{L}$ là lồi và liên tục nhưng không trơn do
+thành phần $\|\cdot\|_{1}$.% khiến các phương pháp gradient chuẩn không áp dụng trực tiếp được.
+
+\subsection{Mô hình hóa thành NSFP-MOS}
+%Để áp dụng bài toán NSFP-MOS~\eqref{eq:nsfpmos}, ta biến đổi hàm mục tiêu vào cấu trúc tập ràng buộc thông qua kỹ thuật biến đổi phụ trợ.
+
+Đặt $M>0$ đủ lớn và định nghĩa
+\begin{equation}\label{eq:fi-logit}
+  f_{i}(x) := M + \log\!\bigl(1+e^{-b_{i}\langle a^{i},x\rangle}\bigr) > 0,
+  \qquad i=1,\ldots,N.
+\end{equation}
+Hằng số $M$ chỉ mang tính kỹ thuật nhằm bảo đảm $f_i(x)>0$ và không ảnh hưởng đến tập nghiệm của bài toán~\eqref{eq:nsfp-logit}.\\
+Hàm $f_{i}$ lồi và khả vi theo $x$ với gradient:
+\begin{equation}\label{eq:grad-fi}
+  \nabla_{x}f_{i}(x)
+  = \frac{-b_{i}\,a^{i}}{1+e^{b_{i}\langle a^{i},x\rangle}}.
+\end{equation}
+Đặt biến phụ trợ $\xi=(\xi_{1},\ldots,\xi_{N})^{\top}$ với $\xi_{i}\ge0$,
+trong đó $\xi_i$ đóng vai trò cận trên của $f_i(x)$. Xét không gian mở rộng
+$U=\mathbb{R}^{N}\times\mathbb{R}^{d}$ với phần tử $z=(\xi,x)$. Định nghĩa toán tử $T_{i}:U\to\mathbb{R}$ bởi
+\begin{equation}\label{eq:Ti-logit}
+  T_{i}(z) := f_{i}(x) - \xi_{i}, \qquad i=1,\ldots,N.
+\end{equation}
+Vì $f_{i}(x)$ lồi theo $x$ và ánh xạ $z\mapsto -\xi_i$ là một hàm affine trên $U$ nên $T_{i}$ lồi theo $z=(\xi,x)$. Gradient của $T_{i}$ theo $z$ là:
+\begin{equation}\label{eq:grad-Ti}
+  \nabla_{z}T_{i}(z)
+  = \bigl(-e_{i},\;\nabla_{x}f_{i}(x)\bigr)
+  \in \mathbb{R}^{N}\times\mathbb{R}^{d},
+\end{equation}
+trong đó $e_{i}$ là vectơ đơn vị thứ $i$ trong $\mathbb{R}^{N}$. Do $1+e^{b_{i}\langle a^{i},x\rangle}\ge 1$, ta có
+$\|\nabla_{x}f_{i}(x)\|\le\|a^{i}\|$ với mọi $x$, suy ra:
+\[
+  \|\nabla_{z}T_{i}(z)\|^{2}
+  = \|-e_{i}\|^{2}+\|\nabla_{x}f_{i}(x)\|^{2}
+  \le 1+\|a^{i}\|^{2},
+\]
+tức $\|\nabla_{z}T_{i}(z)\|$ bị chặn trên toàn $U$, thỏa mãn Giả thiết~\ref{ass:data}(c).
+
+\noindent Cho $\alpha>0$, đặt:
+\begin{align}
+  C &= \Bigl\{\,z=(\xi,x)\in\mathbb{R}^{N}\times\mathbb{R}^{d} \;:\;
+        \xi\ge 0,\quad \sum_{i=1}^{N}\xi_{i}+\hat\gamma\|x\|_{1}\le\alpha+NM
+      \,\Bigr\},
+  \label{eq:C-logit}\\[4pt]
+  D_i &= \mathbb{R}_{-}
+     = \bigl\{\,y\in\mathbb{R}:y\le 0\,\bigr\},
+     \qquad i=1,\ldots,N.
+  \label{eq:D-logit}
+\end{align}
+Tập $C$ lồi và đóng vì là giao của nửa không gian
+$\{\xi\ge0\}$ và tập mức của hàm lồi
+$(\xi,x)\mapsto \sum_{i=1}^{N}\xi_i+\hat{\gamma}\|x\|_1$.
+Hơn nữa, $C$ bị chặn: từ $\xi_i\ge0$ và
+$\sum_{i=1}^{N}\xi_i\le\alpha+NM$ (vì $\hat\gamma\|x\|_1\ge0$)
+suy ra $0\le\xi_i\le\alpha+NM$ với mọi $i$;
+đồng thời $\|x\|_1\le\dfrac{\alpha+NM}{\hat{\gamma}}$ và vì
+$\|x\|_2\le\|x\|_1$ nên $x$ cũng bị chặn. Do đó cả $\xi$, $x$ đều bị chặn.% tức $C$ compact.
+
+
+\noindent Mỗi tập $D_i=\mathbb{R}_{-}$ là free disposal đối với nón
+$K_i=\mathbb{R}_{+}$, vì $D_i-K_i=D_i$, thỏa mãn Giả thiết~\ref{ass:data}(b).
+Phép chiếu metric lên $D_i$: $P_{D_i}(y)=\min(y,0)$ và phần dư
+$(I-P_{D_i})(y)=(y)_{+}\in\mathbb{R}_{+}$ đúng theo
+Bổ đề~\ref{lem:projection_residual}.
+
+Bài toán hồi quy logistic thưa được chuyển về bài toán NSFP-MOS:
+\begin{equation}\label{eq:nsfp-logit}
+  \text{Tìm}\quad z^{*}=(\xi^{*},x^{*})\in C
+  \quad\text{sao cho}\quad
+  T_i(z^{*})\in D_i \quad\forall\,i=1,\ldots,N.
+\end{equation}
+Tính đúng đắn của mô hình hóa được xác nhận bởi mệnh đề sau.
+
+\begin{menhde}\label{prop:logit-equiv}
+Nếu $z^{*}=(\xi^{*},x^{*})$ là nghiệm của~\eqref{eq:nsfp-logit} thì
+$\mathcal{L}(x^{*})\le\alpha$.
+\end{menhde}
+
+\begin{proof}
+Từ điều kiện $T_i(z^*)\in D_i=\mathbb{R}_{-}$, suy ra
+$f_{i}(x^{*})-\xi_{i}^{*}=T_i(z^*)\le0$, tức $f_{i}(x^{*})\le\xi_{i}^{*}$
+với mọi $i$.\\
+Tổng theo $i$ và dùng định nghĩa~\eqref{eq:fi-logit}:
+\[
+  \sum_{i=1}^{N}\log\!\bigl(1+e^{-b_{i}\langle a^{i},x^{*}\rangle}\bigr)
+  = \sum_{i=1}^{N}f_{i}(x^{*}) - NM
+  \le \sum_{i=1}^{N}\xi_{i}^{*}.
+\]
+Mặt khác $z^{*}\in C$ kéo theo
+$\sum_{i}\xi_{i}^{*}+\hat\gamma\|x^{*}\|_{1}\le\alpha+NM$,
+suy ra $\sum_{i}\xi_{i}^{*}\le\alpha+NM-\hat\gamma\|x^{*}\|_{1}$.
+Kết hợp hai bất đẳng thức:
+\[
+  \mathcal{L}(x^{*})
+  = \sum_{i=1}^{N}\log\!\bigl(1+e^{-b_{i}\langle a^{i},x^{*}\rangle}\bigr)
+    + \hat\gamma\|x^{*}\|_{1}
+  \le \bigl(\alpha+NM-\hat\gamma\|x^{*}\|_{1}\bigr)
+    - NM + \hat\gamma\|x^{*}\|_{1}
+  = \alpha. \qedhere
+\]
+\end{proof}
+
+\begin{nhanxet}
+$\alpha$ đóng vai trò là tham số mức dùng để kiểm soát
+chất lượng nghiệm mong muốn. Bài toán~\eqref{eq:nsfp-logit} có nghiệm khi và chỉ
+khi tồn tại $x_0\in\mathbb{R}^{d}$ sao cho $\mathcal{L}(x_0)\le\alpha$: khi đó
+đặt $\xi_i^0=f_i(x_0)$, điểm $z_0=(\xi^0,x_0)$ thuộc $C$ và thỏa mãn
+$T_i(z_0)=0\in D_i$ với mọi $i$. Trong thực nghiệm, có thể chọn
+$\alpha<\mathcal{L}(x_{\mathrm{ref}})$ tại một điểm tham chiếu $x_{\mathrm{ref}}$
+nhằm tìm nghiệm có chất lượng tốt hơn, với điều kiện bài toán~\eqref{eq:nsfp-logit} vẫn có nghiệm.
+\end{nhanxet}
+
+
+% ================================================================
+%  Phần thực nghiệm: Hồi quy logistic thưa (Breast Cancer)
+%  Dán vào sau \subsection{Mô hình hóa thành NSFP-MOS} trong file chính
+% ================================================================
+
+\subsection{Thiết lập thực nghiệm}
+
+\subsubsection*{a, Bộ dữ liệu thực nghiệm}
+
+Sử dụng bộ dữ liệu Breast Cancer Wisconsin ($N_{\mathrm{total}}=569$ mẫu, $d=30$ đặc trưng thực), phân loại nhị phân giữa khối u lành tính ($b_{i}=-1$) và ác tính ($b_{i}=+1$). Dữ liệu được chia ngẫu nhiên (seed $42$, tỉ lệ $80/20$) thành tập huấn luyện ($N=455$ mẫu) và tập kiểm tra ($114$ mẫu); tất cả các đặc trưng được chuẩn hóa về trung bình $0$, độ lệch chuẩn $1$ bằng \texttt{StandardScaler}.
+
+\subsubsection*{b, Thiết lập tham số}
+Tham số bài toán và thuật toán được thiết lập như sau:
+\begin{itemize}
+  \item Hằng số: $M = 1{.}0$.
+  \item Tham số điều chuẩn: $\hat\gamma = 0{.}05$.
+  \item Ngưỡng mục tiêu: $\alpha = \alpha^* + 0{.}5$ với $\alpha^*$ là giá trị
+    tối ưu do L-BFGS-B tính được, $R = \alpha + NM$.
+  \item Điểm khởi đầu: $z^0 = \mathbf{0} \in \mathbb{R}^{N+d}$.
+  \item Hệ số quán tính: $\theta = 0{.}5$.
+  \item Số vòng lặp tối đa: $k_{\max} = 4000$.
+  \item Tiêu chí dừng: $\Phi(z^k) \le \varepsilon = 5\times10^{-3}$ hoặc $\Phi(z^k)$ không giảm quá $\delta_{\min} = 10^{-8}$ trong $P$ vòng lặp liên tiếp ($P = 600$ với Thuật toán~\ref{alg:biHPM}; $P = 1000$ với Thuật toán~\ref{alg:brihpm}). Hai điều kiện được kiểm tra đồng thời, điều kiện nào thoả mãn trước thì dừng.
+\end{itemize}
+\subsubsection*{c, Lựa chọn hàm sinh}
+\begin{itemize}
+  \item \text{Hàm sinh Euclid:} $g(u) = \dfrac{1}{2}\|u\|^2$.  Phép chiếu Bregman lên không gian nửa phẳng là phép chiếu metric thông thường.
+  \item \text{Hàm sinh Mahalanobis:} $g(u) = \dfrac{1}{2}u^\top A_{\mathrm{full}}\, u$ với $A_{\mathrm{full}} = \mathrm{diag}(I_N,\, A_x)$, trong đó $A_x = \mathrm{diag}(1/\sigma_j^2)_{j=1}^d$ được xây dựng từ phương sai $\sigma_j^2 = \mathrm{Var}_{X_{\mathrm{train}}}[\text{đặc trưng }j]$. Phép chiếu Bregman lên nửa không gian $\{u : \langle a, u\rangle \le b\}$ có dạng:
+    \[
+      \overleftarrow{\Pi}^{\,g}_{H}(w)
+      = w - \frac{\langle a, w\rangle - b}{\langle a,\, A_{\mathrm{full}}^{-1} a\rangle}\,
+        A_{\mathrm{full}}^{-1} a.
+    \]
+    %Phép chiếu lên tập $C$ (xem~\eqref{eq:C-logit}) được thực hiện bằng thuật toán chia đôi ($80$ vòng lặp) trên nhân tử Lagrange $\mu \ge 0$.
+\end{itemize}
+\subsection{Kết quả}
+
+Bảng~\ref{tab:sparse-logit} tổng hợp kết quả của bốn trường hợp sau $4000$ vòng lặp cùng với nghiệm tham chiếu từ L-BFGS-B.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3} % Giúp các hàng giãn khoảng cách vừa mắt, không bị dính chữ
+  \setlength{\tabcolsep}{10pt}       % Giãn khoảng cách giữa các cột cho thông thoáng
+  \begin{tabular}{lcccc}
+    \hline
+     & \textbf{Số vòng lặp} & \textbf{Train} & \textbf{Test} & $\Phi_{\text{cuối}}$ \\
+    \hline
+    \multicolumn{5}{l}{\textbf{Thuật toán~\ref{alg:biHPM}}} \\
+    \quad Euclid    & $4000$ & $99{.}1\%$ & $98{.}2\%$ & $6{.}20\mathrm{e}{-}3$ \\
+    \quad Mahalanobis  & $4000$ & $99{.}1\%$ & $98{.}2\%$ & $6{.}24\mathrm{e}{-}3$ \\
+    \hline
+    \multicolumn{5}{l}{\textbf{Thuật toán~\ref{alg:brihpm}}} \\
+    \quad Euclid    & $4000$ & $99{.}1\%$ & $98{.}2\%$ & $6{.}17\mathrm{e}{-}3$ \\
+    \quad Mahalanobis  & $4000$ & $99{.}1\%$ & $98{.}2\%$ & $6{.}65\mathrm{e}{-}3$ \\
+    \hline
+    L-BFGS-B           & -- & $99{.}3\%$ & $95{.}6\%$ & -- \\
+    \hline
+  \end{tabular}
+  \caption{Kết quả thực nghiệm của Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm} trên bộ dữ liệu Breast Cancer Wisconsin.}
+  \label{tab:sparse-logit}
+\end{table}
+%Hình~\ref{fig:sparse-logit-weights} so sánh vectơ trọng số $x^*$ thu được bởi bốn biến thể thuật toán với nghiệm tham chiếu  L-BFGS-B. Có thể thấy các thuật toán đề xuất tái tạo tốt cấu trúc thưa của nghiệm: phần lớn các đặc trưng nhận trọng số xấp xỉ~$0$, trong khi một số đặc trưng nổi bật như \textit{mean concavity} và \textit{concavity error} được giữ lại với biên độ lớn, phù hợp với nghiệm L-BFGS-B.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{N/Hinhve/C4/sparse_logit_weights.png}
+\caption{Vectơ trọng số $x^*$ thu được bởi Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm} với nghiệm tham chiếu L-BFGS-B trên bộ dữ liệu Breast Cancer Wisconsin.}
+\label{fig:sparse-logit-weights}
+\end{figure}
+
+%\subsubsection*{Nhận xét}
+Từ Bảng~\ref{tab:sparse-logit} và Hình~\ref{fig:sparse-logit-weights}, ta rút
+ra một số nhận xét. Bốn trường hợp cho độ chính xác gần như giống nhau trên cả
+tập huấn luyện ($99{.}1\%$) và tập kiểm tra ($98{.}2\%$), với
+$\Phi_{\text{cuối}}$ cùng nằm trong khoảng $6{.}17$--$6{.}65\times10^{-3}$. So
+với L-BFGS-B, các thuật toán đề xuất cho độ chính xác kiểm tra cao hơn
+($98{.}2\%$ so với $95{.}6\%$), dù độ chính xác huấn luyện thấp hơn một chút
+($99{.}1\%$ so với $99{.}3\%$). Cả bốn trường hợp đều dừng sau khi đạt
+$k_{\max}=4000$ vòng lặp với $\Phi_{\text{cuối}}>\varepsilon=5\times10^{-3}$,
+tức điều kiện dừng được kích hoạt do đạt số vòng lặp tối đa chứ không phải do
+đạt ngưỡng $\varepsilon$. Hình~\ref{fig:sparse-logit-weights} cho thấy nghiệm $x^*$ của bốn trường 
+hợp đều có cấu trúc thưa tương đồng với nghiệm tham chiếu L-BFGS-B: phần lớn 
+trọng số gần~$0$, trong khi các đặc trưng \textit{mean concavity} và 
+\textit{concavity error} được giữ lại với biên độ lớn ở cả hai nghiệm, 
+cho thấy các thuật toán đề xuất tái tạo tốt cấu trúc thưa của nghiệm.
+% ============================================================
+\section{Ứng dụng trong bài toán phục hồi tín hiệu thưa không âm}
+\label{sec:signal_recovery}
+
+% ----------------------------------------------------------------
+\subsection{Mô tả bài toán}
+\label{subsec:sr-problem}
+
+Cho ma trận đo lường $F \in \mathbb{R}^{K \times L}$ với $K < L$ và vectơ
+quan sát $y \in \mathbb{R}^{K}$. Bài toán phục hồi tín hiệu thưa không âm yêu cầu tìm tín hiệu $x^{*} \in
+\mathbb{R}^{L}_{\geq 0}$ có nhiều nhất $m$ phần tử khác không (tín hiệu
+$m$-thưa) sao cho $y = Fx^{*}$, tức là hệ đo lường được thỏa mãn chính
+xác trong điều kiện không nhiễu.
+
+Về mặt hình thức, bài toán có thể viết như sau:
+\begin{equation}\label{eq:sr-primal}
+  \text{Tìm}\quad x^{*} \in \mathbb{R}^{L}_{\geq 0}
+  \quad\text{sao cho}\quad
+  \|x^{*}\|_{0} \leq m,\quad Fx^{*} = y,
+\end{equation}
+trong đó $\|\cdot\|_{0}$ là giả chuẩn đếm số phần tử khác không. Thay vì
+làm việc trực tiếp với ràng buộc thưa dạng tổ hợp, ta chú ý rằng trong trường
+hợp không nhiễu và tín hiệu không âm, bài toán~\eqref{eq:sr-primal} có thể
+được nới lỏng thành bài toán tìm nghiệm trong tập lồi:
+\begin{equation}\label{eq:sr-convex}
+  \text{Tìm}\quad x \in C
+  \quad\text{sao cho}\quad Fx = y,
+\end{equation}
+với $C = \bigl\{x \in \mathbb{R}^{L} : x \geq 0,\ \|x\|_{1} \leq r\bigr\}$
+là đơn hình có tỉ lệ (scaled simplex) và $r = \|x^{*}\|_{1}$. Tập ràng
+buộc $C$ mã hóa đồng thời tính không âm và một ước lượng trên về chuẩn
+$\ell^{1}$ của nghiệm. 
+
+Khi tín hiệu $x^*$ thỏa $\|x^*\|_0 \leq m$ và $x^* \geq 0$, 
+ta có $\|x^*\|_1 = r$, do đó $x^* \in C$ và $Fx^* = y$, 
+tức $x^*$ cũng là nghiệm của~\eqref{eq:sr-convex}.
+
+Bài toán này xuất hiện tự nhiên trong lý thuyết nén tín hiệu, khi số phép đo $K$ nhỏ hơn đáng kể so với chiều tín hiệu $L$, và
+tính thưa cùng không âm của tín hiệu cung cấp đủ thông tin tiên nghiệm để
+phục hồi chính xác từ $y$.
+
+% ----------------------------------------------------------------
+\subsection{Chuyển bài toán về dạng SFP}
+\label{subsec:sr-nsfpmоs}
+
+Ta đặt $U = \mathbb{R}^{L}$ là không gian tín hiệu và $V = \mathbb{R}^{K}$ là không gian đo lường. Tập đầu vào trong không gian tín hiệu là
+\begin{equation}\label{eq:sr-C}
+  C = \bigl\{x \in \mathbb{R}^{L} : x \geq 0,\ \|x\|_{1} \leq r\bigr\}.
+\end{equation}
+%tức đơn hình không âm với bán kính $r = \|x^{*}\|_{1}$. 
+Bài toán chỉ có một phép toán đầu ra với toán tử tuyến tính:
+\[
+  T\colon \mathbb{R}^{L} \to \mathbb{R}^{K},\qquad T(x) = Fx,
+\]
+và tập mục tiêu là tập đơn điểm $D = \{y\}$. Vì $T$ tuyến tính nên
+$T(x) - P_{D}(T(x)) = Fx - y$, từ đó hàm mục tiêu:
+\begin{equation}\label{eq:sr-merit}
+  \Phi(x) = \frac{1}{2}\|Fx - y\|^{2},
+\end{equation}
+là lồi và khả vi trơn. %Lưu ý rằng $T$ tuyến tính nên tính lồi của $\Phi$ là tức thì, không cần dùng đến lập luận bao đóng tự do (free disposal). 
+Hơn nữa, trong điều kiện không nhiễu, ta có $\Phi(x^{*}) = 0$, nên tập
+nghiệm $\mathcal{S} \neq \emptyset$. Gradient của hàm mục tiêu là
+ $ \nabla\Phi(x) = F^{\top}(Fx - y).$
+
+Bài toán phục hồi tín hiệu thưa không âm được chuyển về bài toán NSFP-MOS
+với một tập đầu ra duy nhất:
+\begin{equation}\label{eq:sr-nsfpmos}
+  \text{Tìm}\quad x^{*} \in C
+  \quad\text{sao cho}\quad T(x^{*}) \in D = \{y\}.
+\end{equation}
+Đây là trường hợp đặc biệt của NSFP-MOS với $m=1$ toán tử tuyến tính, 
+tức bài toán chấp nhận tách tuyến tính (SFP) cổ điển.
+% ----------------------------------------------------------------
+\subsection{Thiết lập thực nghiệm}
+\label{subsec:sr-setup}
+
+\subsubsection*{a,~Bộ dữ liệu thực nghiệm}
+
+Ta xây dựng bài toán nén tín hiệu ngẫu nhiên với các tham số chiều sau:
+\[
+  L = 1024 \quad (\text{chiều tín hiệu}),\qquad
+  K = 512  \quad (\text{số phép đo}),\qquad
+  K/L = 1/2.
+\]
+Ma trận đo lường $F \in \mathbb{R}^{512 \times 1024}$ là ma trận Gaussian chuẩn hóa, %, có các phần tử độc lập, phân bố chuẩn với chuẩn hóa cột $F \leftarrow F/\sqrt{K}$ để ổn định số trị. 
+ma trận được sinh ngẫu nhiên với $\texttt{seed} = 2026$.% để đảm bảo khả năng tái lập.
+
+Tín hiệu gốc $x^{*} \in \mathbb{R}^{1024}_{\geq 0}$ được xây dựng với
+$m$ vị trí khác không, biên độ
+tại mỗi vị trí phân bố đều trong đoạn $[0.5,\, 2.0]$. Quan sát được tạo bởi
+$y = Fx^{*}$ (không nhiễu). Ta thử nghiệm với ba mức độ thưa:
+$m \in \{10, 20, 30\}$. Bán kính đơn hình được đặt bằng chuẩn $\ell^{1}$ của tín hiệu thực:
+$r = \|x^{*}\|_{1}$.% tức là thông tin tiên nghiệm này được coi là đã biết.
+
+\subsubsection*{b,~Lựa chọn hàm sinh}
+\begin{itemize}
+    \item \text{Hàm sinh Euclid:} $g(x) = \dfrac{1}{2}\|x\|^{2}$, với
+$\nabla g = I$, $\nabla g^{*} = I$
+%và khoảng cách Bregman $D_{g}(x, y) = \tfrac{1}{2}\|x-y\|^{2}$. Phép chiếu ngược $\overleftarrow{\Pi}^{g}_{C}$ lên $C$ là phép chiếu Euclidean lên đơn hình không âm, thực hiện qua thuật toán sắp xếp với độ phức tạp $O(L\log L)$. Phép chiếu lên nửa không gian $\{x: \langle a, x\rangle \leq b\}$ là bước cộng tính kiểu Landweber: $\tilde{x} = w - \tfrac{\langle a,w\rangle - b}{\|a\|^{2}}\,a$.
+
+\item \text{Hàm sinh entropy (KL):} $g(x) = \sum_{i}(x_{i}\log x_{i} - x_{i})$ trên $\mathrm{dom}\,g = \mathbb{R}^{L}_{>0}$, với $\nabla g(x) = (\log x_{i})_{i}$, $\nabla g^{*}(\xi) = (e^{\xi_{i}})_{i}$.%, và khoảng cách Bregman là phân kỳ Kullback--Leibler tổng quát hóa:
+%\[
+%  D_{g}(x,y) = \sum_{i}\Bigl(x_{i}\log\frac{x_{i}}{y_{i}} - x_{i} + y_{i}\Bigr).
+%\]
+%Phép chiếu Bregman ngược lên nửa không gian là bước nhân tính $(w_{i}\,e^{-\lambda^{\star}a_{i}})_{i}$, trong đó $\lambda^{\star}$ giải phương trình vô hướng $\sum_{i}a_{i}w_{i}e^{-\lambda a_{i}} = b$ bằng phương pháp Brent. Phép chiếu ngược lên tập $C$ là phép chuẩn hóa $x \mapsto r\,x/\!\sum_{i}x_{i}$. Điểm quan trọng là mọi điểm lặp đều nằm trong $\mathbb{R}^{L}_{>0}$, tức là tính không âm nghiêm ngặt được bảo toàn qua từng bước.
+\end{itemize}
+
+
+\subsubsection*{c,~Thiết lập tham số}
+Các tham số của Thuật toán~\ref{alg:biHPM} được thiết lập như sau:
+\begin{itemize}
+  \item Tham số quán tính: $\theta = 0{.}3$, với hệ số kiểm soát
+        $\varepsilon_{k} = (k+1)^{-2}$.% (thỏa mãn $\sum_{k}\varepsilon_{k} < \infty$).
+  \item Số vòng lặp tối đa: $6000$.
+  \item Tiêu chí dừng: $\mathrm{MSE}(x^{k}) < 10^{-6}$,
+        trong đó $\mathrm{MSE}(x^{k}) = \|x^{k} - x^{*}\|^{2}/L$.
+ % \item Nhân tử nửa không gian cho hình học KL, $\lambda^{\star}$, được giải  bằng phương pháp Brent với dung sai $10^{-13}$.
+    \item Điểm khởi đầu:
+    \begin{itemize}
+      \item Hàm sinh Euclid: $u^{0} = 0 \in \mathbb{R}^{L}$, $u^{1} =
+            P_{C}^{\mathrm{euc}}(\mathbf{1}\cdot r/L)$.
+      \item Hàm sinh KL: 
+            $u^{1} = P_{C}^{\mathrm{kl}}(\mathbf{1}\cdot r/L)$, $u^{0} = u^{1}$.
+    \end{itemize}
+\end{itemize}
+
+
+
+
+% ----------------------------------------------------------------
+\subsection{Kết quả}
+\label{subsec:sr-results}
+
+Bảng~\ref{tab:signal} tổng hợp số vòng lặp cần thiết để đạt
+$\mathrm{MSE} < 10^{-6}$ và MSE cuối cùng của hai phương pháp trên ba mức độ
+thưa. Hình~\ref{fig:signal-recovery} so sánh tín hiệu phục hồi và đường cong
+MSE theo vòng lặp cho trường hợp $m = 30$.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3} % Giãn khoảng cách các hàng
+  \setlength{\tabcolsep}{10pt}       % Giãn khoảng cách các cột
+  \begin{tabular}{ccccc}
+    \hline
+    \multirow{2}{*}{$m$} & \multicolumn{2}{c}{\textbf{Euclid}} & \multicolumn{2}{c}{\textbf{KL}} \\
+    \cline{2-3} \cline{4-5}
+    & \textbf{Số vòng lặp} & \textbf{MSE cuối} & \textbf{Số vòng lặp} & \textbf{MSE cuối} \\
+    \hline
+    $10$ & $40$ & $8{.}01 \times 10^{-7}$ & $325$ & $1{.}00 \times 10^{-6}$ \\
+    $20$ & $60$ & $9{.}00 \times 10^{-7}$ & $550$ & $1{.}00 \times 10^{-6}$ \\
+    $30$ & $68$ & $8{.}86 \times 10^{-7}$ & $784$ & $9{.}98 \times 10^{-7}$ \\
+    \hline
+  \end{tabular}
+  \caption{Phục hồi tín hiệu thưa không âm ($L=1024$, $K=512$, không nhiễu, seed $= 2026$): số vòng lặp để đạt $\mathrm{MSE} < 10^{-6}$ và giá trị MSE cuối cùng.}
+  \label{tab:signal}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{Hinhve/C4/signal_recovery.pdf}
+  \caption{Phục hồi tín hiệu thưa không âm ($m = 30$): {Trái} --- tín
+    hiệu gốc $x^{*}$ (màu đen) và tín hiệu phục hồi bởi hàm sinh Euclid
+    (xanh dương) và hàm sinh KL (xanh lá), vẽ theo chỉ số thành phần. {Phải} --- đường cong $\mathrm{MSE}$ theo vòng lặp $k$ trên thang logarithm cho cả hai hàm sinh.}
+  \label{fig:signal-recovery}
+\end{figure}
+
+Từ Bảng~\ref{tab:signal} và Hình~\ref{fig:signal-recovery}, ta rút ra một số
+nhận xét. Với cả ba mức độ thưa, hàm sinh Euclid đạt MSE cuối trong khoảng
+$8{,}01$--$9{,}00 \times 10^{-7}$, với số vòng lặp để đạt $\mathrm{MSE} 
+10^{-6}$ lần lượt là $40$, $60$, $68$. Trong khi đó, hàm sinh KL cần $325$,
+$550$, $784$ vòng lặp cho $m = 10, 20, 30$, cao hơn Euclid khoảng
+$8$--$11$ lần; chênh lệch này tăng dần theo độ thưa $m$, phản ánh tốc độ hội
+tụ chậm hơn về bản chất của bước nhân tính so với bước cộng tính của Euclid,
+như thể hiện qua độ dốc giảm dần của đường cong KL trên Hình~\ref{fig:signal-recovery}
+(phải), trái với độ dốc gần như không đổi của đường cong Euclid.
+
+Để đánh giá tính ổn định của các kết quả thực nghiệm, thực nghiệm được lặp lại trên $20$ bộ dữ liệu độc lập với các tham số của thuật toán được giữ nguyên. Ở mỗi lần lặp, ma trận đo lường $F$ và tín hiệu thưa $x^{*}$ đều được sinh lại từ đầu, với \texttt{seed} $\in \{2026, 11, 23, 42, 77, 101, 202, 303, 404, 505, 606, 707, 808, 909, 1001, 1111, 1234, 2025, \\31415, 9999\}$. Với mỗi mức độ thưa $m$, Bảng~\ref{tab:signal-multiseed} trình bày số vòng lặp trung bình để đạt $\mathrm{MSE} < 10^{-6}$ trên $20$ bộ dữ liệu này.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \setlength{\tabcolsep}{8pt}
+  \begin{tabular}{c ccc ccc}
+    \hline
+    \multirow{2}{*}{$m$} & \multicolumn{3}{c}{\textbf{Euclid}} & \multicolumn{3}{c}{\textbf{KL}} \\
+    \cline{2-4} \cline{5-7}
+    & \textbf{Trung bình} & \textbf{Min} & \textbf{Max} & \textbf{Trung bình} & \textbf{Min} & \textbf{Max} \\
+    \hline
+    $10$ & $40{,}5$ & $33$ & $45$ & $297{,}8$ & $231$ & $340$ \\
+    $20$ & $55{,}7$ & $47$ & $63$ & $530{,}8$ & $463$ & $596$ \\
+    $30$ & $67{,}8$ & $58$ & $75$ & $742{,}2$ & $652$ & $853$ \\
+    \hline
+  \end{tabular}
+  \caption{Phục hồi tín hiệu thưa không âm ($L=1024$, $K=512$, không nhiễu):
+  số vòng lặp trung bình để đạt $\mathrm{MSE} < 10^{-6}$ trên $20$ bộ dữ liệu.}
+  \label{tab:signal-multiseed}
+\end{table}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{N/Hinhve/C4/boxplot_separate.pdf}
+    \caption{Phân phối số vòng lặp để đạt $\mathrm{MSE} < 10^{-6}$ trên $20$
+    bộ dữ liệu theo ba mức độ thưa.}
+    \label{fig:boxplot-multiseed}
+\end{figure}
+
+Kết quả trên nhiều bộ dữ liệu trong Bảng~\ref{tab:signal-multiseed} cho thấy hàm sinh Euclid cần trung bình $40{,}5$, $55{,}7$, $67{,}8$ vòng lặp cho $m=10,20,30$, trong khi hàm sinh KL cần trung bình $297{,}8$, $530{,}8$,
+$742{,}2$ vòng lặp, cao hơn Euclid khoảng $7$--$11$ lần. Hình~\ref{fig:boxplot-multiseed}
+minh họa trực quan phân phối số vòng lặp tương ứng với Bảng~\ref{tab:signal-multiseed},
+cho thấy độ phân tán giữa các bộ dữ liệu là tương đối hẹp và không có bộ dữ
+liệu nào tách biệt bất thường ở cả hai hàm sinh.
+Cả hai hàm sinh đạt $\mathrm{MSE}<10^{-6}$ trên toàn bộ $20$ bộ dữ
+liệu ở mọi mức độ thưa. Kết quả này cho thấy sự khác biệt về số vòng lặp giữa hai hàm sinh được duy trì ổn định trên nhiều bộ dữ liệu ngẫu nhiên độc lập.
+\newpage
+Tóm lại, chương này đã trình bày ứng dụng của các thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman thông qua ba mô hình: phân loại SVM, hồi quy logistic thưa và phục hồi tín hiệu thưa không âm. Bằng việc vận dụng các kỹ thuật xấp xỉ softmax và không gian biến phụ trợ, các ràng buộc phi tuyến và không trơn đã được chuyển đổi hiệu quả về khuôn khổ bài toán NSFP-MOS. Kết quả thực nghiệm chỉ ra rằng thuật toán đảm bảo sự hội tụ, cho phép xử lý đồng thời nhiều ràng buộc đầu ra và bảo toàn tốt cấu trúc đặc thù của nghiệm thông qua việc lựa chọn hàm sinh phù hợp. Những kết quả này cho thấy tính linh hoạt và tiềm năng ứng dụng của phương pháp trong việc giải quyết các bài toán học máy và xử lý tín hiệu.
+
+\end{document}
+

@@ -1,0 +1,12 @@
+{
+  "euclid": {
+    "iters": 31,
+    "acc": 0.97,
+    "final_phi": 0.0
+  },
+  "mahal": {
+    "iters": 11,
+    "acc": 0.94,
+    "final_phi": 0.0
+  }
+}

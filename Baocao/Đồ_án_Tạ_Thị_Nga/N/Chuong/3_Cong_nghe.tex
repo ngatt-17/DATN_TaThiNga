@@ -1,0 +1,560 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\par Chương này trình bày các thực nghiệm số minh họa hiệu quả của các thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman trên một bài toán NSFP-MOS tổng hợp. Các kết quả thực nghiệm tập trung vào việc so sánh khả năng hội tụ giữa các thuật toán trên những hệ hàm sinh khác nhau, đồng thời khảo sát tính hội tụ mạnh, khả năng chọn lựa điểm neo và ảnh hưởng của các tham số đến hiệu quả thực hiện của thuật toán.
+ 
+\par Các thực nghiệm số được triển khai trên ngôn ngữ lập trình Python phiên bản 3.12.3, thực thi trên hệ thống sử dụng bộ vi xử lý Intel Core i5-1240P thế hệ 12 (1.70 GHz) với bộ nhớ RAM 8 GB.
+
+% ================================================================
+\section{Bài toán và thiết lập tham số}\label{sec:setup}
+% ================================================================
+\subsection{Bài toán NSFP-MOS}
+Ta xét bài toán NSFP-MOS~\eqref{eq:nsfpmos} với không gian đầu vào $U=\mathbb{R}^{n}$,
+$n=100$ và $m=3, j = 1,2,3$, không gian đầu ra $V_{j}=\mathbb{R}^{p}$, $p=25$.
+\subsection*{Tập chấp nhận được}
+$C=[\ell,\omega]^{n}$ với $\ell=0{.}05$, $\omega=20$,
+tức là hộp chữ nhật trong $\mathbb{R}^{n}$. Điều kiện $C\subset\operatorname{int}\operatorname{dom}g$ được thỏa mãn với cả ba hàm sinh vì mọi tọa độ nằm trong khoảng dương hữu hạn.
+
+\subsection*{Ánh xạ phi tuyến}
+Với mỗi $j=1,2,3$, ánh xạ $T_{j}:\mathbb{R}^{n}\to\mathbb{R}^{p}$ được định nghĩa:
+\begin{equation}\label{eq:Tj_num}
+  (T_{j}u)_{i} = (A_{j}u)_{i} + \dfrac{1}{2}c_{ji}\|u\|^{2},
+  \qquad c_{ji}\geq 0, \quad i=1,\ldots,p
+\end{equation}
+trong đó $A_{j}=B_{j}\,\operatorname{diag}(d)$, ma trận $B_{j}\in\mathbb{R}^{p\times n}$
+được sinh ngẫu nhiên theo phân phối Gauss và
+\begin{equation}
+  d_{k} = \kappa^{(k-1)/(n-1)}, \qquad k=1,\ldots,n,
+\end{equation}
+với $\kappa=40$. Thành phần $\operatorname{diag}(d)$ tạo ra sự bất đẳng hướng
+với số điều kiện $\kappa^{2}=1600$ trong không gian đầu vào. Vì $c_{ji}\geq 0$, số hạng $\dfrac{1}{2}c_{ji}\|u\|^{2}$ là hàm lồi
+theo $u$, và $(A_j u)_i$ là tuyến tính, nên mỗi thành phần $(T_j u)_i$
+là lồi. Do $K_j = \mathbb{R}^p_+$ và mỗi thành phần lồi riêng lẻ,
+$T_j$ là $K_j$-lồi theo Giả thiết~\ref{ass:data}(c).
+
+\subsection*{Tập đầu ra}
+Một điểm $u^{*}\in(1,3)^{n}$ được sinh ngẫu nhiên.
+Các tập đầu ra:
+\begin{equation}
+  D_{j} = \{y\in\mathbb{R}^{p} : y \leq b_{j}\},
+  \qquad b_{j} = T_{j}u^{*} + \dfrac{1}{2}\mathbf{1},
+\end{equation}
+trong đó bất đẳng thức được hiểu theo từng tọa độ. Khi đó
+$P_{D_{j}}(z)=\min(z,b_{j})$ (theo từng tọa độ) và
+$(I-P_{D_{j}})(z)=(z-b_{j})_{+}\in\mathbb{R}^{p}_{+}$,
+tức phần dư phép chiếu nằm trong nón $K_j=\mathbb{R}^p_+$,
+thỏa mãn Bổ đề~\ref{lem:projection_residual}. 
+
+\begin{nhanxet}
+Điểm $u^{*}$ được chọn thỏa mãn $u^{*}\in\mathcal{S}$: vì
+$b_{j}=T_{j}u^{*}+\dfrac{1}{2}\mathbf{1}$, ta có
+$T_{j}u^{*}\leq b_{j}$ nên $T_{j}u^{*}\in D_{j}$ với mọi $j$
+và $u^{*}\in(1,3)^{n}\subset C$. Hơn nữa,
+$\mathcal{S}\subseteq C\subset[\ell,\omega]^{n}$ với $\ell>0$
+nên $\mathcal{S}\subseteq\operatorname{int}(\operatorname{dom}g)$.
+\end{nhanxet}
+
+
+\subsection*{Lựa chọn hàm sinh $g$}
+\begin{itemize}
+  \item \text{Hàm sinh Euclid:} $g(u)=\dfrac{1}{2}\|u\|^{2}$, tức $\sigma=L=1$,
+    $\nabla g=I$, phép chiếu ngược $\overleftarrow{\Pi}^{g}_{C}$ trở thành
+    phép chiếu metric lên hộp.
+  \item \text{Hàm sinh Mahalanobis:} $g(u)=\dfrac{1}{2}\langle u,Au\rangle$ với
+    $A=\operatorname{diag}(d^{2})$ -- chính là metric tự nhiên của bài toán.
+    Khi đó $\sigma=\lambda_{\min}(A)$, $L=\lambda_{\max}(A)$,
+    $\nabla g = A$, $\nabla g^{*}=A^{-1}$ và phép chiếu Bregman lên nửa
+    không gian có dạng tường minh~\eqref{eq:bproj_mahal}.
+  \item \text{Hàm sinh KL~(entropic):} $g(u)=\sum_{i}(u_{i}\log u_{i}-u_{i})$
+    trên $\operatorname{dom}g=\mathbb{R}^{n}_{>0}$, cho phân kỳ Kullback--Leibler
+    $D_{g}(x,y)=\sum_{i}(x_{i}\log(x_{i}/y_{i})-x_{i}+y_{i})$.
+    Phép chiếu Bregman lên nửa không gian là phép cập nhật nhân, bảo toàn tính dương~\eqref{eq:bproj_entropy}.
+\end{itemize}
+Vì $C$ là hộp, phép chiếu $\overleftarrow{\Pi}^{g}_{C}$ trong cả ba
+trường hợp đều là phép cắt tọa độ về $[\ell,\omega]$.
+
+\subsection{Thiết lập tham số cho bài toán}
+Bài toán tổng hợp được sinh bằng bộ tạo số ngẫu nhiên PCG64 của NumPy với $\texttt{seed}=20240607$. Các tham số mặc định:
+\begin{itemize}
+  \item Ngưỡng dừng: $\Phi(u^{k})\leq\varepsilon_{\mathrm{tol}}=10^{-10}$.
+  \item Số vòng lặp: $3\times10^{4}$.
+  \item Tham số quán tính: $\theta=0{.}3$ và
+    $\varepsilon_{k}=(k+1)^{-2}$ (để $\sum_{k}\varepsilon_{k}<\infty$).
+  \item Tham số Halpern: $\gamma_{k}=(k+1)^{-1}$ (thỏa mãn $\gamma_{k}\to0$,
+    $\sum_{k}\gamma_{k}=\infty$, $\varepsilon_{k}=o(\gamma_{k})$).
+  \item Nhân tử $\lambda^{*}$ trong phép chiếu KL~(phương trình~\eqref{eq:lambda}) được tìm bằng phương pháp Brent~\cite{Brent1973} với sai số $10^{-14}$.
+\end{itemize}
+
+% ================================================================
+\section{Thực nghiệm 1}\label{sec:exp1}
+% ================================================================
+
+Thực nghiệm đầu tiên so sánh Thuật toán~\ref{alg:biHPM}
+và Thuật toán~\ref{alg:brihpm} với ba lựa chọn hàm sinh.
+Điều kiện dừng là $\Phi(u^{k})\leq10^{-10}$.
+Bảng~\ref{tab:exp1} và Hình~\ref{fig:conv} tóm tắt số vòng lặp, thời gian
+CPU và giá trị hàm mục tiêu cuối.
+%%%%%%%%%%%%%
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\hline
+\multirow{2}{*}{\textbf{Hàm sinh}} 
+& \multicolumn{3}{c}{\textbf{Thuật toán~\ref{alg:biHPM}}} 
+& \multicolumn{3}{c}{\textbf{Thuật toán~\ref{alg:brihpm}}} \\ \cline{2-7}
+& \textbf{Số lần lặp} & \textbf{Thời gian (s)} & \textbf{$\Phi$ cuối} 
+& \textbf{Số lần lặp} & \textbf{Thời gian (s)} & \textbf{$\Phi$ cuối} \\ \hline
+Euclid        & $90$ & $0{.}01$ & $5{.}2\times10^{-11}$ & $941$ & $0{.}11$ & $9{.}3\times10^{-11}$ \\ \hline
+Mahalanobis   & $59$ & $0{.}01$ & $8{.}8\times10^{-11}$ & $787$ & $0{.}10$ & $9{.}3\times10^{-11}$ \\ \hline
+KL (entropic) & $94$ & $0{.}02$ & $8{.}2\times10^{-11}$ & $977$ & $0{.}20$ & $9{.}8\times10^{-11}$ \\ \hline
+\end{tabular}%
+}
+\caption{Số vòng lặp, thời gian CPU và giá trị hàm mục tiêu cuối trên bài toán NSFP-MOS với Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm}.}
+\label{tab:exp1}
+\end{table}
+
+%%%%
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{N/Hinhve/C3/convergence.pdf}
+\caption{Giá trị hàm mục tiêu $\Phi(u^{k})$ theo số vòng lặp $k$: Thuật toán~\ref{alg:biHPM} (trái) và
+   Thuật toán~\ref{alg:brihpm} (phải).}
+\label{fig:conv}
+\end{figure}
+
+%\noindent\textbf{Nhận xét:}
+ Với Thuật toán~\ref{alg:biHPM}, hàm sinh Mahalanobis chỉ cần $59$ vòng lặp so với $90$ của Euclid, tức giảm khoảng $34\%$. Kết quả này là tự nhiên: ma trận $A=\operatorname{diag}(d^{2})$ chính là metric tự nhiên của bài toán, do đó tiền điều kiện Mahalanobis thu hẹp số điều kiện hiệu dụng về $1$. Tương tự, với Thuật toán~\ref{alg:brihpm}, Mahalanobis cần $787$ vòng lặp so với $941$ của Euclid (giảm $\approx16\%$).
+    %\textbf{Hiệu quả của tiền điều kiện Mahalanobis.}
+
+Hàm sinh KL cho số vòng lặp tương đương Euclid ($94$ và $977$) song có một ưu điểm cấu trúc: mọi điểm lặp $u^{k}$ đều nằm trong $\mathbb{R}^{n}_{>0}$ do bản chất nhân tính của phép cập nhật. Điều này phù hợp với các bài toán đòi hỏi nghiệm không âm hoặc dương.
+    %(ví dụ, phục hồi ảnh hoặc tín hiệu thưa không âm). \textbf{hàm sinh KL.}
+
+Thuật toán~\ref{alg:brihpm} cần nhiều vòng lặp hơn Thuật toán~\ref{alg:biHPM} (xấp xỉ 10 lần) nhưng mỗi vòng lặp rẻ hơn vì chỉ cần một phép chiếu lên một nửa không gian (không có vòng lặp trong). Đây là sự đánh đổi giữa chi phí mỗi vòng lặp và số vòng lặp, tùy theo bài toán cụ thể mà có thể ưu tiên phương án này hay phương án kia.
+    %\textbf{Đánh đổi giữa Thuật toán~\ref{alg:biHPM} và B-RiHPM.}
+
+
+\noindent\textbf{Tính ổn định theo seed.}
+Để kiểm chứng rằng kết quả trên không phụ thuộc vào bộ sinh số ngẫu nhiên,
+ta lặp lại Thực nghiệm~1 (Thuật toán~\ref{alg:biHPM}, cùng tham số) trên
+$8$ bộ dữ liệu độc lập với các seed $11, 23, 42, 77, 101, 202, 303, 404$.
+Bảng~\ref{tab:avg} tóm tắt số vòng lặp trung bình, min và max, Hình~\ref{fig:phanphoi} là biểu đồ phân phối số vòng lặp trên 8 seed.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lccc}
+\hline
+\textbf{Hàm sinh} & \textbf{Số vòng lặp trung bình} & \textbf{Min} & \textbf{Max} \\ \hline
+Euclid        & $89{.}6$ & $61$ & $147$ \\ \hline
+Mahalanobis   & $30{.}5$ & $22$ & $40$  \\ \hline
+KL (entropic) & $97{.}5$ & $64$ & $161$ \\ \hline
+\end{tabular}
+\caption{Số vòng lặp trung bình của Thuật toán~\ref{alg:biHPM} trên $8$ bộ dữ liệu độc lập.}
+\label{tab:avg}
+\end{table}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Hinhve/C3/boxplot_iterationsv2.pdf}
+    \caption{Phân phối số vòng lặp trên 8 bộ dữ liệu.}
+    \label{fig:phanphoi}
+\end{figure}
+
+\noindent Hàm sinh Mahalanobis giảm số vòng lặp trung bình $63{.}6\%$
+so với Euclid (dao động trong khoảng $[40{.}3\%,\,73{.}9\%]$ tuỳ bộ dữ liệu),
+cho thấy hiệu quả tăng tốc của hàm sinh Mahalanobis là nhất quán qua các bộ
+dữ liệu ngẫu nhiên khác nhau. Ngoài ra, bộ dữ liệu với seed $20240607$
+(Bảng~\ref{tab:exp1}) cho số vòng lặp Mahalanobis bằng $59$, cao hơn mức
+trung bình $30{.}5$ trên $8$ seeds; trong khi đó, số vòng lặp của Euclid
+($90$) và KL ($94$) với seed này nằm trong khoảng trung bình tương ứng
+($89{.}6$ và $97{.}5$). Điều này cho thấy bộ dữ liệu với seed $20240607$ có tính bất đẳng
+hướng khó hơn mức trung bình, khiến hàm sinh Mahalanobis cần nhiều vòng lặp hơn so với các seed còn lại.
+
+
+%================================================================
+\section{Thực nghiệm 2}\label{sec:expp2}
+%================================================================
+Thực nghiệm này so sánh Thuật toán~\ref{alg:biHPM} với các thuật toán
+majorization minimization (MM) của Xu và cộng sự~\cite{Xu2017} trên cùng bài
+toán NSFP-MOS với điều kiện dừng $\Phi(u^{k})\leq10^{-10}$.
+Cụ thể, ta xét hai thuật toán MM:
+\begin{itemize}
+  \item \text{MM-Euclid} (Thuật toán~1, \cite{Xu2017}): cực tiểu hóa
+    hàm Euclid $f(x)=\frac{1}{2}\sum_j\|(T_j x - b_j)_+\|^2$
+    bằng bước Newton xấp xỉ Gauss--Newton với tiền điều kiện
+    $d^2\varphi = I$.
+  \item \text{MM-Bregman} (Thuật toán~2, \cite{Xu2017}): mở rộng sang
+    hàm sinh Bregman với tiền điều kiện
+    $d^2\varphi(x_k) = \operatorname{diag}(\alpha)$ (Mahalanobis) hoặc
+    $d^2\varphi(x_k) = \operatorname{diag}(1/x_k)$ (KL).
+\end{itemize}
+Cả hai thuật toán MM đều yêu cầu tìm kiếm bước Armijo mỗi vòng lặp,
+trong khi Thuật toán~\ref{alg:biHPM} dùng phép chiếu Bregman lên siêu
+phẳng phân tách, không cần tìm kiếm bước.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lcccc}
+\hline
+\multirow{2}{*}{\textbf{Hàm sinh}}
+  & \multicolumn{2}{c}{\textbf{Thuật toán MM}}
+  & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:biHPM}}} \\ \cline{2-5}
+  & \textbf{Vòng lặp} & \textbf{Thời gian (s)} 
+  & \textbf{Vòng lặp} & \textbf{Thời gian (s)} \\ \hline
+Euclid
+  & $148$ & $1{.}586$
+  & $90$  & $0{.}008$ \\ \hline
+Mahalanobis
+  & $133$ & $1{.}411$
+  & $59$  & $0{.}008$ \\ \hline
+KL (entropic)
+  & $44$  & $0{.}325$
+  & $94$  & $0{.}027$ \\ \hline
+\end{tabular}
+\caption{So sánh số vòng lặp và thời gian CPU giữa thuật toán MM
+  \cite{Xu2017} và Thuật toán~\ref{alg:biHPM} trên bài toán NSFP-MOS
+  ($n=100$, $m=3$, $p=25$, $\kappa=40$).}
+\label{tab:mm_vs_bihpm}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Hinhve/C3/mm_bregman_vs_bihpm.pdf}
+\caption{Giá trị hàm mục tiêu $\Phi(u^{k})$ theo số vòng lặp $k$:
+  Thuật toán MM (đường nét đứt) và
+  Thuật toán~\ref{alg:biHPM} (đường nét liền) với ba hàm sinh.}
+\label{fig:mm_vs_bihpm}
+\end{figure}
+
+Bảng~\ref{tab:mm_vs_bihpm} và Hình~\ref{fig:mm_vs_bihpm} cho thấy
+Thuật toán~\ref{alg:biHPM} vượt trội về thời gian CPU so với MM trong
+hầu hết các trường hợp, dù số vòng lặp có thể nhiều hơn hoặc ít hơn
+tùy hàm sinh.
+
+Với hàm sinh Euclid và Mahalanobis, Thuật toán~\ref{alg:biHPM} cần
+ít vòng lặp hơn ($90$ so với $148$; $59$ so với $133$) và thời gian
+CPU ngắn hơn đáng kể ($0{.}008$~s so với $1{.}586$~s; $0{.}008$~s so
+với $1{.}411$~s). Với hàm sinh KL, Thuật toán MM cần ít vòng lặp hơn ($44$ so với $94$) tuy nhiên về thời gian CPU,
+Thuật toán~\ref{alg:biHPM} vẫn nhanh hơn ($0{.}027$~s so với
+$0{.}325$~s). Thời gian mỗi vòng lặp KL cao hơn Euclid và Mahalanobis
+($0{.}027$~s so với $0{.}008$~s) do cần giải phương trình phi tuyến
+\eqref{eq:lambda} bằng phương pháp Brent ở mỗi vòng lặp.
+
+
+%================================================================
+\section{Thực nghiệm 3}\label{sec:exp2}
+% ================================================================
+
+Thực nghiệm thứ ba kiểm chứng tính chất hội tụ mạnh của Thuật toán~\ref{alg:bhhpm} theo Định lý~\ref{thm:strong2}: dãy $\{u^{k}\}$ hội tụ mạnh đến hình chiếu Bregman $u^{\dagger}=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})$ của điểm neo $y^{*}$ lên tập nghiệm $\mathcal{S}$.
+%\subsection*{Thiết lập}
+Ta chạy Thuật toán~\ref{alg:bhhpm} với $6000$ vòng lặp cho hai điểm neo:
+\begin{equation}
+    \begin{cases}
+        y^{(1)} = \dfrac{1}{2}\mathbf{1} \in \mathbb{R}^{n},\\
+        y^{(2)} = \operatorname{linspace}(0{.}2;\;6{.}0;\;n)=\left(\dfrac{1}{5} + \dfrac{29}{5}\cdot\dfrac{k-1}{n-1}\right)_{k=1}^{n}    
+    \end{cases}
+\end{equation} 
+Để đánh giá sự hội tụ, ta kiểm tra bất đẳng thức biến phân đặc trưng điểm $u^{\dagger}$ (Định lý~\ref{thm:strong2}):
+\begin{equation}\label{eq:vi_test}
+  \mathrm{VI}=\langle \nabla g(y^{*}) - \nabla g(u^{\dagger}),\, \hat{u} - u^{\dagger}\rangle \leq 0,
+\end{equation}
+trong đó $u^{*}$ là nghiệm tham chiếu. Giá trị vế trái của~\eqref{eq:vi_test}
+được tính tại điểm cuối $u^{K}$ (sau $K=6000$ vòng lặp).
+
+%\subsection*{Kết quả}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccccc}
+\hline
+\textbf{Hàm sinh} & \textbf{$\Phi(u^{K}_{y^{(1)}})$} & \textbf{$\Phi(u^{K}_{y^{(2)}})$} & \textbf{$\mathrm{VI}_{y^{(1)}}$} & \textbf{$\|u^{K}_{y^{(1)}}-u^{K}_{y^{(2)}}\|$} \\ \hline
+Euclid        & $1{.}3\times10^{-3}$ & $7{.}2\times10^{-3}$ & $-1{.}47\times10^{1}$ & $12{.}138$ \\ \hline
+Mahalanobis   & $2{.}2\times10^{-3}$ & $2{.}0\times10^{-2}$ & $-7{.}28\times10^{3}$ & $12{.}530$ \\ \hline
+KL (entropic) & $3{.}5\times10^{-3}$ & $5{.}7\times10^{-3}$ & $-1{.}06\times10^{1}$ & $12{.}048$ \\ \hline
+\end{tabular}
+\caption{Kết quả hội tụ của Thuật toán~\ref{alg:bhhpm} với hai điểm neo khác nhau sau $6000$ vòng lặp.}
+\label{tab:exp2}
+\end{table}
+Bảng~\ref{tab:exp2} tóm tắt kết quả cho cả ba lựa chọn hàm sinh. Ngoài ra, Bảng~\ref{tab:exp2_ar} theo dõi sự giảm dần của $\|u^{k}-u^{K}\|$ theo
+các vòng lặp được lấy mẫu với $k_1=1,\,k_2=1200,\,k_3=2400,\,k_4=3600,\,k_5=4800,\,k_6=6000$, cho thấy dãy lặp đang dần ổn định.
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\hline
+\textbf{Hàm sinh} & \textbf{$k_1$} & \textbf{$k_2$} & \textbf{$k_3$} & \textbf{$k_4$} & \textbf{$k_5$} & \textbf{$k_6=K$} \\ \hline
+Euclid        & $7{.}19$ & $4{.}37\times10^{-2}$ & $1{.}76\times10^{-2}$ & $9{.}00\times10^{-3}$ & $4{.}81\times10^{-3}$ & $2{.}52\times10^{-3}$ \\ \hline
+Mahalanobis   & $8{.}55$ & $6{.}45\times10^{-2}$ & $2{.}87\times10^{-2}$ & $1{.}76\times10^{-2}$ & $1{.}28\times10^{-2}$ & $1{.}05\times10^{-2}$ \\ \hline
+KL (entropic) & $6{.}75$ & $7{.}38\times10^{-2}$ & $2{.}95\times10^{-2}$ & $1{.}50\times10^{-2}$ & $7{.}92\times10^{-3}$ & $4{.}23\times10^{-3}$ \\ \hline
+\end{tabular}%
+}
+\caption{Sự giảm dần của $\|u^{k}-u^{K}\|$ tại các vòng lặp được lấy mẫu đều.}
+\label{tab:exp2_ar}
+\end{table}
+Sau $6000$ vòng lặp, Thuật toán~\ref{alg:bhhpm} đạt $\Phi(u^{K})\approx10^{-3}$ cho cả ba hàm sinh. Tốc độ hội tụ chậm này phù hợp với đặc tính của phương pháp
+Halpern (hội tụ dưới tuyến tính kiểu Halpern/viscosity, khác với hội tụ tuyến tính của Thuật toán~\ref{alg:biHPM} khi đạt $\Phi\leq10^{-10}$ trong $59$--$94$ vòng lặp.)
+%\textbf{Kiểm chứng bất đẳng thức biến phân.}
+
+Giá trị $\mathrm{VI}_{y^{(1)}}$ âm trong cả ba hàm sinh (cột 4, Bảng~\ref{tab:exp2}), cho thấy rằng điểm cuối $u^{K}$ xấp xỉ đúng hình chiếu Bregman $u^{\dagger}=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})$ theo đặc trưng~\eqref{eq:vi_test} của Định lý~\ref{thm:strong2}. Giá trị $\mathrm{VI}_{y^{(1)}}$ của hàm sinh Mahalanobis lớn hơn nhiều
+    về độ lớn ($-7{.}28\times10^{3}$ so với $-10$ của Euclid và KL),
+    phản ánh hệ số tỉ lệ của $\nabla g=A$ với $\|A\|$ lớn.
+
+Hai điểm neo $y^{(1)}$ và $y^{(2)}$ cho hai giới hạn cách nhau $\|u^{K}_{y^{(1)}}-u^{K}_{y^{(2)}}\|\approx12$ trong tất cả ba hàm sinh. Điều này cho thấy Thuật toán~\ref{alg:bhhpm} thực sự chọn lựa {hình chiếu Bregman của điểm neo} lên $\mathcal{S}$, không phải một điểm tùy ý trong
+    $\mathcal{S}$.
+
+Bảng~\ref{tab:exp2_ar} cho thấy $\|u^{k}-u^{K}\|$ giảm dần theo $k$ với mô hình tương tự nhau qua ba hàm sinh, sự ổn định của dãy lặp là hệ quả của hội tụ mạnh
+(Định lý~\ref{thm:strong2}): $u^{k}\to u^{\dagger}$ kéo theo
+$\|u^{k+1}-u^{k}\|\to 0$.
+
+% ================================================================
+\section{Thực nghiệm 4}\label{sec:sensitivity}
+% ================================================================
+
+%Phần này trình bày bốn nghiên cứu độ nhạy (A)--(D), xây dựng trên cùng hạ tầng sinh bài toán như các thực nghiệm trên.
+Thực nghiệm này khảo sát ảnh hưởng của các tham số tính toán, bao gồm số điều kiện, tham số quán tính $\theta$, tham số Halpern $\gamma_k$ và kích thước bài toán $n$ đến hiệu quả hội tụ của thuật toán. Các thực nghiệm được thực hiện trên cùng mô hình bài toán và thiết lập tính toán như trong các thực nghiệm trước để bảo đảm tính nhất quán khi so sánh.
+% ----------------------------------------------------------------
+\subsection{Số điều kiện}\label{subsec:kappa}
+% ----------------------------------------------------------------
+Ta khảo sát ảnh hưởng của số điều kiện lên số vòng lặp của Thuật toán~\ref{alg:biHPM},
+với $n=100$, $m=3$, $p=25$, $\theta=0{.}3$.
+Bảng~\ref{tab:kappa} trình bày kết quả cho $\kappa\in\{1,2,4,8,16,32,64,128,256\}$.
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccccc}
+\hline
+\multirow{2}{*}{\textbf{$\kappa$}} & \multirow{2}{*}{\textbf{$\operatorname{cond}(A)$}} & \multicolumn{3}{c}{\textbf{Hàm sinh}} \\ \cline{3-5} 
+ & & \textbf{Euclid} & \textbf{Mahalanobis} & \textbf{KL (entropic)} \\ \hline
+$1$   & $1$       & $8$   & $8$   & $8$   \\ \hline
+$2$   & $4$       & $7$   & $6$   & $7$   \\ \hline
+$4$   & $16$      & $10$  & $10$  & $10$  \\ \hline
+$8$   & $64$      & $21$  & $18$  & $21$  \\ \hline
+$16$  & $256$     & $39$  & $27$  & $38$  \\ \hline
+$32$  & $1\,024$  & $59$  & $45$  & $73$  \\ \hline
+$64$  & $4\,096$  & $142$ & $77$  & $159$ \\ \hline
+$128$ & $16\,384$ & $332$ & $137$ & $368$ \\ \hline
+$256$ & $65\,536$ & $724$ & $170$ & $764$ \\ \hline
+\end{tabular}
+\caption{Số vòng lặp của Thuật toán~\ref{alg:biHPM} theo số điều kiện $\kappa$.}
+\label{tab:kappa}
+\end{table}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{N/Hinhve/C3/sensitivity_kappa.pdf}
+    \caption{Ảnh hưởng của số điều kiện $\kappa$ đến số vòng lặp hội tụ của Thuật toán~\ref{alg:biHPM}.}
+    \label{fig:kappa}
+\end{figure}
+
+\noindent\textbf{Nhận xét:}
+Khi $\kappa$ tăng, số vòng lặp của hàm sinh Euclid và KL tăng nhanh (gần tỉ
+lệ luỹ thừa), trong khi Mahalanobis tăng chậm hơn đáng kể. Tỉ lệ giảm của
+Mahalanobis so với Euclid tăng đều từ $0\%$ ($\kappa=1$, bài toán đẳng hướng)
+lên $76{.}5\%$ ($\kappa=256$, bất đẳng hướng cao). Điều này khẳng định rằng
+tiền điều kiện Mahalanobis với $A=\operatorname{diag}(d^{2})$ -- metric tự nhiên
+của bài toán -- loại trừ hiệu quả sự bất đẳng hướng.
+
+% ----------------------------------------------------------------
+\subsection{Tham số quán tính}\label{subsec:theta}
+% ----------------------------------------------------------------
+Ta khảo sát ảnh hưởng của tham số quán tính $\theta\in[0,1)$ lên số vòng lặp
+của Thuật toán~\ref{alg:biHPM}, với $\kappa=40$, $n=100$, $m=3$, $p=25$.
+Bảng~\ref{tab:theta} trình bày kết quả cho $\theta\in\{0{.}0,0{.}1,\ldots,0{.}9\}$.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\hline
+\multirow{2}{*}{\textbf{$\theta$}} & \multicolumn{3}{c}{\textbf{Hàm sinh}} \\ \cline{2-4}
+ & \textbf{Euclid} & \textbf{Mahalanobis} & \textbf{KL (entropic)} \\ \hline
+$0{.}0$ & $104$ & $63$ & $85$  \\ \hline
+$0{.}1$ & $103$ & $64$ & $107$ \\ \hline
+$0{.}2$ & $98$  & $62$ & $93$  \\ \hline
+$0{.}3$ & $90$  & $59$ & $94$  \\ \hline
+$0{.}4$ & $86$  & $55$ & $89$  \\ \hline
+$0{.}5$ & $81$  & $49$ & $77$  \\ \hline
+$0{.}6$ & $67$  & $45$ & $64$  \\ \hline
+$0{.}7$ & $60$  & $43$ & $58$  \\ \hline
+$0{.}8$ & $60$  & $42$ & $55$  \\ \hline
+$0{.}9$ & $60$  & $42$ & $54$  \\ \hline
+\end{tabular}
+\caption{Số vòng lặp của Thuật toán~\ref{alg:biHPM} theo tham số quán tính $\theta$.}
+\label{tab:theta}
+\end{table}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{N/Hinhve/C3/sensitivity_theta.pdf}
+    \caption{Sự phụ thuộc của số vòng lặp hội tụ của Thuật toán~\ref{alg:biHPM} vào tham số quán tính $\theta$ (với $\kappa=40$).}
+    \label{fig:theta}
+\end{figure}
+Số vòng lặp giảm dần khi $\theta$ tăng, cho thấy bước quán tính góp phần cải thiện tốc độ hội tụ của thuật toán. Mức cải thiện rõ nhất xuất hiện trong khoảng $\theta\in[0.5,0.9]$; từ $\theta=0.7$ trở đi, số vòng lặp thay đổi không đáng kể, cho thấy hiệu quả của quán tính có xu hướng bão hòa. Trường hợp $\theta=0$ tương ứng với thuật toán chiếu siêu phẳng Bregman không quán tính. Đối với mọi giá trị $\theta$ được khảo sát, hàm sinh Mahalanobis luôn yêu cầu ít vòng lặp nhất để đạt tiêu chuẩn dừng, tiếp theo là hàm sinh KL và cuối cùng là hàm sinh Euclid.
+
+% ----------------------------------------------------------------
+\subsection{Tham số Halpern}\label{subsec:gamma}
+% ----------------------------------------------------------------
+Ta khảo sát ảnh hưởng của số mũ $p$ trong dãy tham số
+$\gamma_{k}=(k+1)^{-p}$ lên Thuật toán~\ref{alg:bhhpm} với $\kappa=40$, $n=100$,
+điểm neo $y^{*}=\tfrac{1}{2}\mathbf{1}$, $K=6000$ vòng lặp.
+Điểm tham chiếu $u_{\mathrm{ref}}$ được lấy từ một lần chạy với $20000$ vòng lặp, $p=1$ cho
+$\Phi(u_{\mathrm{ref}})=1{.}14\times10^{-4}$ (Euclid),
+$2{.}01\times10^{-4}$ (Mahalanobis) và
+$3{.}12\times10^{-4}$ (KL).
+Điều kiện~\eqref{eq:gamma_cond} đòi hỏi $p\leq1$ để
+$\sum_{k}\gamma_{k}=\infty$.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\hline
+\textbf{$p$} & \textbf{$\Phi(u^{K})$} & \textbf{$\|u^{K}-u_{\mathrm{ref}}\|$} & \textbf{$\mathrm{VI}$} \\ \hline
+$0{.}25$ & $2{.}24\times10^{2}$  & $2{.}8929$ & $-1{.}813\times10^{1}$ \\ \hline
+$0{.}50$ & $6{.}27\times10^{0}$  & $0{.}5698$ & $-1{.}604\times10^{1}$ \\ \hline
+$0{.}75$ & $9{.}67\times10^{-2}$ & $0{.}0700$ & $-1{.}488\times10^{1}$ \\ \hline
+$1{.}00$ & $1{.}27\times10^{-3}$ & $0{.}0060$ & $-1{.}470\times10^{1}$ \\ \hline
+$1{.}50$ & $2{.}10\times10^{-7}$  & $1{.}7411$ & $-3{.}138\times10^{1}$ \\ \hline
+$2{.}00$ & $3{.}20\times10^{-11}$ & $5{.}3623$ & $-4{.}800\times10^{1}$ \\ \hline
+\end{tabular}
+\caption{Hàm sinh \text{Euclid}: Thuật toán~\ref{alg:bhhpm} với $\gamma_{k}=(k+1)^{-p}$ sau $6000$ vòng lặp.}
+\label{tab:gamma_euclid}
+\end{table}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\hline
+\textbf{$p$} & \textbf{$\Phi(u^{K})$} & \textbf{$\|u^{K}-u_{\mathrm{ref}}\|$} & \textbf{$\mathrm{VI}$} \\ \hline
+$0{.}25$ & $5{.}12\times10^{2}$  & $5{.}4766$ & $-1{.}052\times10^{4}$ \\ \hline
+$0{.}50$ & $1{.}18\times10^{1}$  & $0{.}9787$ & $-8{.}357\times10^{3}$ \\ \hline
+$0{.}75$ & $1{.}71\times10^{-1}$ & $0{.}1217$ & $-7{.}411\times10^{3}$ \\ \hline
+$1{.}00$ & $2{.}23\times10^{-3}$ & $0{.}0085$ & $-7{.}285\times10^{3}$ \\ \hline
+$1{.}50$ & $3{.}76\times10^{-7}$  & $1{.}1960$ & $-8{.}288\times10^{3}$ \\ \hline
+$2{.}00$ & $5{.}82\times10^{-11}$ & $3{.}8020$ & $-8{.}834\times10^{3}$ \\ \hline
+\end{tabular}
+\caption{Hàm sinh \text{Mahalanobis}: Thuật toán~\ref{alg:bhhpm} với $\gamma_{k}=(k+1)^{-p}$ sau $6000$ vòng lặp.}
+\label{tab:gamma_mahal}
+\end{table}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\hline
+\textbf{$p$} & \textbf{$\Phi(u^{K})$} & \textbf{$\|u^{K}-u_{\mathrm{ref}}\|$} & \textbf{$\mathrm{VI}$} \\ \hline
+$0{.}25$ & $5{.}26\times10^{2}$  & $4{.}0696$ & $-1{.}944\times10^{1}$ \\ \hline
+$0{.}50$ & $1{.}63\times10^{1}$  & $0{.}9693$ & $-1{.}360\times10^{1}$ \\ \hline
+$0{.}75$ & $2{.}59\times10^{-1}$ & $0{.}1233$ & $-1{.}109\times10^{1}$ \\ \hline
+$1{.}00$ & $3{.}46\times10^{-3}$ & $0{.}0103$ & $-1{.}063\times10^{1}$ \\ \hline
+$1{.}50$ & $6{.}24\times10^{-7}$  & $1{.}1147$ & $-3{.}004\times10^{1}$ \\ \hline
+$2{.}00$ & $9{.}78\times10^{-11}$ & $3{.}7767$ & $-5{.}478\times10^{1}$ \\ \hline
+\end{tabular}
+\caption{Hàm sinh \text{KL~(entropic)}: Thuật toán~\ref{alg:bhhpm} với $\gamma_{k}=(k+1)^{-p}$ sau $6000$ vòng lặp.}
+\label{tab:gamma_kl}
+\end{table}
+\noindent\textbf{Nhận xét:}
+Kết quả từ ba bảng trên cho thấy một xu hướng nhất quán qua cả ba
+hàm sinh $g$.
+
+Với các giá trị $p\leq1$ (bốn hàng trên của mỗi bảng, thỏa
+điều kiện~\eqref{eq:gamma_cond}), khoảng cách
+$\|u^{K}-u_{\mathrm{ref}}\|$ giảm dần khi $p$ tăng về $1$:
+từ $2{.}89$ ($p=0{.}25$) xuống $0{.}01$ ($p=1{.}00$) với hàm sinh
+Euclid, với xu hướng tương tự ở Mahalanobis và KL.
+Đồng thời $\mathrm{VI}<0$ trong tất cả các trường hợp hợp lệ, xác
+nhận rằng điểm cuối $u^{K}$ xấp xỉ đúng hình chiếu Bregman
+$u^{\dagger}=\overleftarrow{\Pi}^{g}_{\mathcal{S}}(y^{*})$ theo
+đặc trưng biến phân của Định lý~\ref{thm:strong2}.
+Lựa chọn $p=1$ (tức $\gamma_{k}=1/(k+1)$) cho kết quả tốt nhất
+trong số các tham số hợp lệ.
+
+Với $p=1{.}5$ (hai hàng dưới, vi phạm $\sum_{k}\gamma_{k}=\infty$),
+giá trị $\Phi(u^{K})$ rất nhỏ (bài toán gần thỏa mãn), nhưng
+$\|u^{K}-u_{\mathrm{ref}}\|$ lại tăng vọt lên $1{.}74$ (Euclid),
+$1{.}20$ (Mahalanobis), $1{.}11$ (KL): thuật toán tìm được một
+điểm khả thi {khác} với $u^{\dagger}$, không phải hình chiếu
+của điểm neo.
+
+Với $p=2{.}0$ (vi phạm cả hai điều kiện trong~\eqref{eq:gamma_cond}),
+$\|u^{K}-u_{\mathrm{ref}}\|$ còn lớn hơn nữa ($5{.}36$, $3{.}80$,
+$3{.}78$ tương ứng), mặc dù $\Phi$ đạt mức $\approx10^{-11}$.
+Điều này minh họa trực quan lý do điều kiện
+$\sum_{k}\gamma_{k}=\infty$ trong~\eqref{eq:gamma_cond} là {không
+thể thiếu}: thiếu nó, thuật toán vẫn hội tụ về một điểm khả thi
+nào đó, nhưng mất đi tính chọn lựa điểm neo, tức mất đi toàn bộ
+ý nghĩa của Thuật toán~\ref{alg:bhhpm} so với Thuật toán~\ref{alg:biHPM}.
+\begin{itemize}
+  \item Với $p\leq1$ (tham số hợp lệ), $\|u^{K}-u_{\mathrm{ref}}\|$ nhỏ và $\mathrm{VI}<0$,
+    tức là Thuật toán~\ref{alg:bhhpm} hội tụ về đúng hình chiếu Bregman $u^{\dagger}$.
+  \item Với $p=1{.}5$: $\Phi$ nhỏ (bài toán gần thỏa), nhưng $\|u^{K}-u_{\mathrm{ref}}\|\approx1{.}7$;
+    thuật toán tìm được một điểm khả thi {khác} với $u^{\dagger}$.
+  \item Với $p=2{.}0$: $\Phi$ rất nhỏ ($\approx10^{-11}$) nhưng
+    $\|u^{K}-u_{\mathrm{ref}}\|\approx5{.}4$; điểm giới hạn lệch xa khỏi
+    $u^{\dagger}$ -- đây là hậu quả của việc vi phạm cả hai điều kiện trong
+    \eqref{eq:gamma_cond}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.1\textwidth]{N/Hinhve/C3/sensitivity_gamma.pdf}
+\caption{Khoảng cách $\|u^{k}-u_{\mathrm{ref}}\|$ theo số
+  vòng lặp $k$ của Thuật toán~\ref{alg:bhhpm} với các tham số $\gamma_{k}=(k+1)^{-p}$ khác nhau,
+  cho ba hàm sinh. Đường liền ($p\leq1$): tham số hợp lệ;
+  đường đứt ($p>1$): vi phạm điều kiện~\eqref{eq:gamma_cond}.}
+\label{fig:gamma}
+\end{figure}
+
+% ----------------------------------------------------------------
+\subsection{Kích thước bài toán}\label{subsec:dimn}
+% ----------------------------------------------------------------
+Ta khảo sát ảnh hưởng của kích thước không gian đầu vào $n$ lên số vòng lặp
+và thời gian chạy của Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm}, với
+$m=3$, $p=25$, $\kappa=40$ cố định và $n\in\{25,50,100,200,400\}$.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccccccc}
+\hline
+\multirow{3}{*}{\textbf{$n$}} & \multicolumn{4}{c}{\textbf{Euclid}} & \multicolumn{4}{c}{\textbf{Mahalanobis}} & \multicolumn{4}{c}{\textbf{KL (entropic)}} \\ \cline{2-13}
+& \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:biHPM}}} & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:brihpm}}} & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:biHPM}}} & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:brihpm}}} & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:biHPM}}} & \multicolumn{2}{c}{\textbf{Thuật toán~\ref{alg:brihpm}}} \\ \cline{2-13}
+& \textbf{it.} & \textbf{ms} & \textbf{it.} & \textbf{ms} & \textbf{it.} & \textbf{ms} & \textbf{it.} & \textbf{ms} & \textbf{it.} & \textbf{ms} & \textbf{it.} & \textbf{ms} \\ \hline
+$25$  & $421$ & $32{.}6$ & $3747$ & $382{.}6$ & $62$  & $4{.}7$  & $567$  & $103{.}5$ & $701$ & $190{.}4$ & $6648$ & $1982{.}3$ \\ \hline
+$50$  & $240$ & $18{.}1$ & $2572$ & $260{.}0$ & $45$  & $3{.}5$  & $380$  & $41{.}0$  & $185$ & $27{.}0$  & $2420$ & $423{.}1$  \\ \hline
+$100$ & $90$  & $6{.}8$  & $941$  & $97{.}2$  & $59$  & $4{.}7$  & $787$  & $87{.}0$  & $94$  & $13{.}8$  & $977$  & $171{.}5$  \\ \hline
+$200$ & $38$  & $3{.}2$  & $453$  & $51{.}0$  & $19$  & $1{.}7$  & $288$  & $35{.}2$  & $38$  & $6{.}8$   & $495$  & $97{.}2$   \\ \hline
+$400$ & $10$  & $9{.}5$  & $200$  & $215{.}1$ & $14$  & $12{.}6$ & $129$  & $126{.}4$ & $11$  & $11{.}3$  & $209$  & $251{.}7$  \\ \hline
+\end{tabular}%
+}
+\caption{Số lần lặp (\text{it.}) và thời gian (\text{ms}) của Thuật toán~\ref{alg:biHPM} và Thuật toán~\ref{alg:brihpm} theo kích thước bài toán $n$.}
+\label{tab:dimn}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\textwidth]{N/Hinhve/C3/sensitivity_n.pdf}
+\caption{So sánh số vòng lặp giữa Thuật toán~\ref{alg:biHPM} (đường nét liền) và Thuật toán~\ref{alg:brihpm} (đường nét đứt) khi thay đổi kích thước bài toán $n$ (với $\kappa=40$).}
+\label{fig:n}
+\end{figure}
+Số vòng lặp giảm mạnh khi kích thước bài toán $n$ tăng (từ $421$ xuống $10$ với hình học Euclid/Thuật toán~\ref{alg:biHPM}). Điều này có thể được lý giải bởi đặc tính của không gian nhiều chiều: khi $n$ đủ lớn, các ma trận sinh dữ liệu ngẫu nhiên $T_{j}$ trở nên ổn định và cân bằng hơn. Cấu trúc bài toán bớt đi sự bất đẳng hướng nghiêm trọng, tạo điều kiện thuận lợi để thuật toán hội tụ nhanh hơn.
+
+Thời gian thực thi tăng chậm so với $n$ do chi phí phép nhân ma trận vectơ
+    là $O(np)$ mỗi vòng lặp; trong các thực nghiệm với $n \in [100, 400]$, thời
+    gian tính toán mỗi vòng lặp vẫn rất nhỏ (dưới $1$~ms với Euclid và
+    Mahalanobis). Riêng KL tốn nhiều thời gian hơn do cần giải phương trình
+    phi tuyến (phương pháp Brent) để tìm $\lambda^{*}$ mỗi vòng lặp. Hàm sinh Mahalanobis cần ít vòng lặp nhất, đặc biệt ở $n$ nhỏ (ví dụ $n=25$: $62$ so với $421$ của Euclid, tức giảm $85\%$).
+
+
+% ================================================================
+%\section{Tổng kết thực nghiệm}\label{sec:summary_exp}
+% ================================================================
+Chương này đã trình bày các thực nghiệm số nhằm đánh giá hiệu quả của các thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman đối với bài toán NSFP-MOS. Kết quả thực nghiệm cho thấy các thuật toán đề xuất đều hội tụ ổn định và phù hợp với các kết quả lý thuyết đã được thiết lập. Đồng thời, việc lựa chọn hàm sinh có ảnh hưởng đáng kể đến tốc độ hội tụ của thuật toán. Trong nhiều trường hợp, hàm sinh Mahalanobis cho số vòng lặp nhỏ hơn đáng kể so với hàm sinh Euclid, đặc biệt trên các bài toán có tính bất đẳng hướng cao, trong khi hàm sinh KL phù hợp với các bài toán có ràng buộc không âm. So sánh với thuật toán MM của Xu et al.~\cite{Xu2017} cho thấy
+Thuật toán~\ref{alg:biHPM} vượt trội về thời gian CPU trong hầu
+hết các trường hợp. Các khảo sát tham số cũng cho thấy việc bổ sung thành phần quán tính giúp giảm số vòng lặp cần thiết để đạt tiêu chuẩn dừng, qua đó cải thiện tốc độ hội tụ của thuật toán. Các ứng dụng của thuật toán trong học máy được trình bày ở
+Chương~\ref{chapter:Experiment}.
+
+\end{document}

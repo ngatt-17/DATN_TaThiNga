@@ -1,0 +1,57 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\par Trong những năm gần đây, nhiều bài toán trong học máy, xử lý tín hiệu,
+tái tạo ảnh và các bài toán nghịch đảo được mô hình hóa dưới dạng bài toán
+chấp nhận tập hoặc bài toán tối ưu có ràng buộc trên không gian Hilbert.
+Bài toán chấp nhận tách (Split Feasibility Problem -- SFP), do Censor và
+Elfving~\cite{censor2} giới thiệu năm 1994, là bài toán tìm một điểm thuộc
+tập lồi ở không gian nguồn sao cho ảnh của nó qua một toán tử tuyến tính
+nằm trong tập lồi ở không gian đích. Nhờ khả năng mô tả các ràng buộc phân
+tán trên nhiều không gian khác nhau, SFP đã được ứng dụng rộng rãi trong
+xử lý tín hiệu, tái tạo ảnh y tế, xạ trị điều biến cường độ và nhiều
+lĩnh vực khác~(\cite{censor3,censor4}).
+
+\par Để đáp ứng yêu cầu của các mô hình thực tiễn ngày càng phức tạp, nhiều
+hướng mở rộng của SFP đã được đề xuất. Một trong số đó là bài toán chấp nhận
+tách phi tuyến đa tập đầu ra (Nonlinear Split Feasibility Problem with
+Multiple Output Sets -- NSFP-MOS), trong đó các ràng buộc đầu ra được xác
+định thông qua nhiều ánh xạ phi tuyến và nhiều tập đầu ra khác nhau.
+Lớp bài toán này bao hàm nhiều mô hình xuất hiện trong tối ưu hóa, học máy
+và xử lý dữ liệu~(\cite{censor4, censor3, li}).
+
+\par Gần đây, trong công trình~\cite{thang2025hyperplane}, TS.\ Trần Ngọc
+Thăng và các cộng sự đã đề xuất phương pháp chiếu siêu phẳng có quán tính
+(Inertial Hyperplane Projection Method -- iHPM) để giải bài toán NSFP-MOS.
+Ở mỗi bước lặp, phương pháp xây dựng một siêu phẳng phân tách chứa toàn bộ
+tập nghiệm rồi chiếu trực giao lên đó, với mức độ vi phạm ràng buộc được
+đo bằng khoảng cách Euclid. Tính hội tụ của thuật toán đã được chứng minh
+dưới các giả thiết phù hợp.
+
+\par Tuy nhiên, iHPM được xây dựng hoàn toàn trong khuôn khổ metric Euclid.
+Trong nhiều bài toán thực tế, đặc biệt khi nghiệm có cấu trúc xác suất, không
+âm, hoặc dữ liệu mang tính bất đẳng hướng rõ rệt, metric Euclid không phải
+lúc nào cũng là lựa chọn phù hợp nhất. Độ phân kỳ Bregman, được sinh ra từ
+một hàm lồi khả vi, cho phép lựa chọn thước đo khoảng cách phù hợp với đặc điểm của bài toán, từ đó cải thiện hiệu quả tính toán trên các
+lớp bài toán có đặc thù riêng.
+
+\par Xuất phát từ nhận xét trên, đồ án nghiên cứu phương pháp chiếu siêu phẳng có quán tính với độ phân kỳ Bregman cho bài toán NSFP-MOS. Trên nền tảng của iHPM~\cite{thang2025hyperplane}, phép chiếu Euclid trong bước cập nhật được thay bằng phép chiếu Bregman phù hợp với hàm sinh đã chọn, trong khi hàm đo mức độ vi phạm ràng buộc ở không gian đầu ra vẫn giữ nguyên dạng khoảng cách Euclid. Đây là yêu cầu có tính cấu trúc nhằm bảo đảm tính lồi của hàm mục tiêu và tính đúng đắn của siêu phẳng phân tách. Đồ án trình bày cơ sở lý thuyết, phân tích hội tụ cho ba thuật toán đề xuất, đồng thời thực hiện các thực nghiệm số và ứng dụng trong học máy nhằm đánh giá hiệu
+quả của phương pháp.
+
+\newpage
+\par Nội dung chính của đồ án được trình bày trong bốn chương:
+\begin{itemize}
+    \item \textbf{Chương 1: Cơ sở lý thuyết.} Trình bày các kiến thức nền
+    tảng về giải tích lồi, độ phân kỳ Bregman và bài toán NSFP-MOS cùng
+    các bổ đề hội tụ được sử dụng xuyên suốt đồ án.
+
+    \item \textbf{Chương 2: Phương pháp chiếu siêu phẳng có quán tính với
+    độ phân kỳ Bregman.} Xây dựng và phân tích hội tụ cho ba thuật toán chiếu siêu phẳng có quán tính với độ phân kỳ Bregman, đồng thời xét các trường hợp đặc biệt của các thuật toán.
+
+    \item \textbf{Chương 3: Ví dụ minh họa thuật toán.} Trình bày ví dụ số minh
+    họa cho ba thuật toán trên bài toán NSFP-MOS tổng hợp với ba lựa chọn
+    hàm sinh Euclid, Mahalanobis và KL (entropic), đồng thời khảo sát độ nhạy của các thuật toán theo các tham số chính.
+
+    \item \textbf{Chương 4: Ứng dụng trong học máy.} Áp dụng các thuật toán vào bài toán phân loại bằng máy vectơ hỗ trợ, phân loại đa lớp theo chiến lược One-vs-All, hồi quy logistic thưa và phục hồi tín hiệu thưa không âm rồi phân tích và so sánh các kết quả thu được.
+\end{itemize}
+\end{document}
